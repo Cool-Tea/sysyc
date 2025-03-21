@@ -1,50 +1,55 @@
 include Makefile.git
 
-export CLASSPATH=/usr/local/lib/antlr-*-complete.jar
+export CLASSPATH=/usr/share/java/antlr-complete.jar
 
 DOMAINNAME = oj.compilers.cpl.icu
-ANTLR = java -jar /usr/local/lib/antlr-*-complete.jar -listener -visitor -long-messages
+ANTLR = java -jar $(CLASSPATH) -listener -visitor -long-messages
 JAVAC = javac -g
 JAVA = java
-
 
 PFILE = $(shell find . -name "SysYParser.g4")
 LFILE = $(shell find . -name "SysYLexer.g4")
 JAVAFILE = $(shell find . -name "*.java")
-ANTLRPATH = $(shell find /usr/local/lib -name "antlr-*-complete.jar")
+ANTLRPATH = $(CLASSPATH)
 
-compile: antlr
-	$(call git_commit,"make")
-	mkdir -p classes
-	$(JAVAC) $(JAVAFILE) -d classes
+WORK_DIR 	= $(shell pwd)
+TEST_DIR  = $(WORK_DIR)/tests
+OUT_DIR   = $(WORK_DIR)/out
+part 	   := parser
+TESTFILES = $(subst $(TEST_DIR)/,,$(shell find $(TEST_DIR)/$(part) -name "*.sy"))
+OUTFILES  = $(addprefix $(OUT_DIR)/, $(subst .sy,.out, $(TESTFILES)))
+
+compile: clean antlr
+	@$(call git_commit,"make")
+	@mkdir -p classes
+	@$(JAVAC) $(JAVAFILE) -d classes
 
 run: compile
-	java -classpath ./classes:$(ANTLRPATH) Main $(FILEPATH)
-
+	@java -classpath ./classes:$(ANTLRPATH) Main $(FILEPATH)
 
 antlr: $(LFILE) $(PFILE) 
-	$(ANTLR) $(PFILE) $(LFILE)
+	@$(ANTLR) $(PFILE) $(LFILE)
 
+$(OUT_DIR)/%.out: $(TEST_DIR)/%.sy $(TEST_DIR)/%.out
+	@mkdir -p $(dir $@)
+	@echo "TESTING $<"
+	@java -classpath ./classes:$(ANTLRPATH) Main $< > $@ 2>&1 ; true
+	@$(WORK_DIR)/script/compare.sh $@ $(word 2, $^)
 
-test: compile
-	$(call git_commit, "test")
-	nohup java -classpath ./classes:$(ANTLRPATH) Main ./tests/test1.sysy &
-
+test: compile $(OUTFILES)
+	@$(call git_commit, "test")
 
 clean:
-	rm -f src/*.tokens
-	rm -f src/*.interp
-	rm -f src/SysYLexer.java src/SysYParser.java src/SysYParserBaseListener.java src/SysYParserBaseVisitor.java src/SysYParserListener.java src/SysYParserVisitor.java
-	rm -rf classes
-	rm -rf out
-	rm -rf src/.antlr
+	@rm -f src/*.tokens
+	@rm -f src/*.interp
+	@rm -f src/SysYLexer.java src/SysYParser.java src/SysYParserBaseListener.java src/SysYParserBaseVisitor.java src/SysYParserListener.java src/SysYParserVisitor.java
+	@rm -rf classes
+	@rm -rf out
+	@rm -rf src/.antlr
 
 
 submit: clean
-	git gc
-	bash submit.sh
-
+	@git gc
+	@bash submit.sh
 
 .PHONY: compile antlr test run clean submit
-
-
