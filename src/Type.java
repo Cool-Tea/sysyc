@@ -38,7 +38,7 @@ public class Type {
 
       ArrayType p1 = this;
       ArrayType p2 = (ArrayType) rhs;
-      return p1.elementType.isSameType(rhs);
+      return p1.elementType.isSameType(p2.elementType);
     }
   }
 
