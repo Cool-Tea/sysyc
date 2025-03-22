@@ -8,7 +8,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
 
   private void printSemanticError(int errType, int line, String reason) {
     hasError = true;
-    System.err.printf("Error type %d at Line %d: %s\n", errType, line, reason);
+    System.err.printf("Error type %d at Line %d: %s.\n", errType, line, reason);
   }
 
   public boolean hasError() {
