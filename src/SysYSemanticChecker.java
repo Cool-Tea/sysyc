@@ -178,7 +178,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
       }
 
       Type exprType = visit(ctx.expr());
-      if (lvalType != null && lvalType.getClass() != exprType.getClass()) {
+      if (lvalType == null || (lvalType.getClass() != exprType.getClass())) {
         printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "Type mismatched for assignment");
       }
     } else if (ctx.block() != null) {
