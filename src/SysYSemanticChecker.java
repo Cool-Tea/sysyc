@@ -114,8 +114,14 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
     }
 
     Type type = new Type.IntType();
-    for (var b : ctx.L_BRACKT()) {
+    int numBrackt = ctx.L_BRACKT().size();
+    for (int i = 0; i < numBrackt; i++) {
+      if (i > 0)
+        visit(ctx.expr(i - 1));
       type = new Type.ArrayType(type);
+    }
+    for (var expr : ctx.expr()) {
+      visit(expr);
     }
 
     curScope.addSymbol(id, type);
@@ -155,7 +161,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
           for (int i = 0; i < params.size(); i++) {
             Type paramType = params.get(i);
             Type argType = visit(args.get(i));
-            if (argType == null || !paramType.isSameType(argType)) {
+            if (argType != null && !paramType.isSameType(argType)) {
               printSemanticError(MIS_PARAM, ctx.start.getLine(), "Function is not applicable for arguments");
             }
           }
@@ -239,7 +245,8 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
     Type type = curScope.getSymbol(id);
     StringBuilder sb = new StringBuilder("Not an array: ");
     sb.append(id);
-    for (var b : ctx.L_BRACKT()) {
+    for (var expr : ctx.expr()) {
+      visit(expr);
       if (!(type instanceof Type.ArrayType)) {
         printSemanticError(UNINDEXABLE_VAR, ctx.start.getLine(), sb.toString());
         return type;
