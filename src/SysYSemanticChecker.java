@@ -242,4 +242,20 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
     return type;
   }
 
+  @Override
+  public Type visitConstInitVal(SysYParser.ConstInitValContext ctx) {
+    if (ctx.constExpr() != null) {
+      return visit(ctx.constExpr());
+    }
+    return new Type.ArrayType(new Type.IntType());
+  }
+
+  @Override
+  public Type visitInitVal(SysYParser.InitValContext ctx) {
+    if (ctx.expr() != null) {
+      return visit(ctx.expr());
+    }
+    return new Type.ArrayType(new Type.IntType());
+  }
+
 }
