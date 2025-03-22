@@ -231,7 +231,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
     }
 
     Type type = curScope.getSymbol(id);
-    if (type instanceof Type.IntType && !ctx.L_BRACKT().isEmpty()) {
+    if (!(type instanceof Type.ArrayType) && !ctx.L_BRACKT().isEmpty()) {
       printSemanticError(UNINDEXABLE_VAR, ctx.start.getLine(), String.format("Not an array: %s", id));
       return type;
     }
