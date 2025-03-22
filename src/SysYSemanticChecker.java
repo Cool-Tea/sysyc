@@ -23,17 +23,19 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
 
   @Override
   public Type visitConstDef(SysYParser.ConstDefContext ctx) {
-    if (curScope.currentHasSymbol(ctx.IDENT().getText())) {
+    String id = ctx.IDENT().getText();
+    if (curScope.currentHasSymbol(id)) {
       printSemanticError(REDEF_VAR, ctx.start.getLine(),
           String.format("Redefined variable: %s", ctx.IDENT().getText()));
       return null;
     }
 
     Type type = new Type.IntType();
-    for (var e : ctx.constExpr()) {
+    for (var cexpr : ctx.constExpr()) {
+      visit(cexpr);
       type = new Type.ArrayType(type);
     }
-    curScope.addSymbol(ctx.IDENT().getText(), type);
+    curScope.addSymbol(id, type);
 
     if (ctx.constInitVal() != null) {
       Type valType = visit(ctx.constInitVal());
@@ -47,17 +49,19 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
 
   @Override
   public Type visitVarDef(SysYParser.VarDefContext ctx) {
-    if (curScope.currentHasSymbol(ctx.IDENT().getText())) {
+    String id = ctx.IDENT().getText();
+    if (curScope.currentHasSymbol(id)) {
       printSemanticError(REDEF_VAR, ctx.start.getLine(),
           String.format("Redefined variable: %s", ctx.IDENT().getText()));
       return null;
     }
 
     Type type = new Type.IntType();
-    for (var e : ctx.constExpr()) {
+    for (var cexpr : ctx.constExpr()) {
+      visit(cexpr);
       type = new Type.ArrayType(type);
     }
-    curScope.addSymbol(ctx.IDENT().getText(), type);
+    curScope.addSymbol(id, type);
 
     if (ctx.initVal() != null) {
       Type valType = visit(ctx.initVal());
