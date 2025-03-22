@@ -207,7 +207,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
       Type retType = curScope.getSymbol(curScope.getScopeName());
       assert retType != null;
       Type exprType = ctx.expr() != null ? visit(ctx.expr()) : new Type.VoidType();
-      if (retType.getClass() != exprType.getClass()) {
+      if (exprType != null && retType.getClass() != exprType.getClass()) {
         printSemanticError(MIS_RET, ctx.start.getLine(), "Mismatched return type");
       }
     } else {
