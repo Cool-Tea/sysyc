@@ -36,10 +36,8 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
 
     if (ctx.constInitVal() != null) {
       Type valType = visit(ctx.constInitVal());
-      if (type instanceof Type.IntType && valType instanceof Type.ArrayType) {
-        printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "Cannot assign array to int");
-      } else if (valType instanceof Type.IntType && type instanceof Type.ArrayType) {
-        printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "Cannot assign int to array");
+      if (type.getClass() != valType.getClass()) {
+        printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "Assign type mismatched");
       }
     }
 
@@ -61,10 +59,8 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
 
     if (ctx.initVal() != null) {
       Type valType = visit(ctx.initVal());
-      if (type instanceof Type.IntType && valType instanceof Type.ArrayType) {
-        printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "Cannot assign array to int");
-      } else if (valType instanceof Type.IntType && type instanceof Type.ArrayType) {
-        printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "Cannot assign int to array");
+      if (type.getClass() != valType.getClass()) {
+        printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "Assign type mismatched");
       }
     }
 
