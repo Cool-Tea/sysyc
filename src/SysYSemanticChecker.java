@@ -24,7 +24,8 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
   @Override
   public Type visitConstDef(SysYParser.ConstDefContext ctx) {
     if (curScope.currentHasSymbol(ctx.IDENT().getText())) {
-      printSemanticError(REDEF_VAR, ctx.start.getLine(), "Redefined variable");
+      printSemanticError(REDEF_VAR, ctx.start.getLine(),
+          String.format("Redefined variable: %s", ctx.IDENT().getText()));
       return null;
     }
 
@@ -47,7 +48,8 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
   @Override
   public Type visitVarDef(SysYParser.VarDefContext ctx) {
     if (curScope.currentHasSymbol(ctx.IDENT().getText())) {
-      printSemanticError(REDEF_VAR, ctx.start.getLine(), "Redefined variable");
+      printSemanticError(REDEF_VAR, ctx.start.getLine(),
+          String.format("Redefined variable: %s", ctx.IDENT().getText()));
       return null;
     }
 
@@ -70,7 +72,8 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
   @Override
   public Type visitFuncDef(SysYParser.FuncDefContext ctx) {
     if (curScope.hasSymbol(ctx.IDENT().getText())) {
-      printSemanticError(REDEF_FUNC, ctx.start.getLine(), "Redefined function");
+      printSemanticError(REDEF_FUNC, ctx.start.getLine(),
+          String.format("Redefined function : %s", ctx.IDENT().getText()));
       return null;
     }
 
@@ -99,7 +102,8 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
   @Override
   public Type visitFuncParam(SysYParser.FuncParamContext ctx) {
     if (curScope.currentHasSymbol(ctx.IDENT().getText())) {
-      printSemanticError(REDEF_VAR, ctx.start.getLine(), "Redefined variable");
+      printSemanticError(REDEF_VAR, ctx.start.getLine(),
+          String.format("Redefined variable: %s", ctx.IDENT().getText()));
       return null;
     }
 
@@ -124,13 +128,13 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
     } else if (ctx.IDENT() != null) {
       String funcName = ctx.IDENT().getText();
       if (!curScope.hasSymbol(funcName)) {
-        printSemanticError(UNDEF_FUNC, ctx.start.getLine(), "Undefined function");
+        printSemanticError(UNDEF_FUNC, ctx.start.getLine(), String.format("Undefined function: %s", funcName));
         return null;
       }
 
       Type type = curScope.getSymbol(funcName);
       if (!(type instanceof Type.FuncType)) {
-        printSemanticError(VAR_AS_FUNC, ctx.start.getLine(), "Use variable as function");
+        printSemanticError(VAR_AS_FUNC, ctx.start.getLine(), String.format("Not a function: %s", funcName));
         return null;
       }
 
@@ -158,7 +162,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
       Type lType = visit(ctx.expr(0));
       Type rType = visit(ctx.expr(1));
       if (!(lType instanceof Type.IntType) || !(rType instanceof Type.IntType)) {
-        printSemanticError(MIS_OP, ctx.start.getLine(), "Unable to operate on non-int type");
+        printSemanticError(MIS_OP, ctx.start.getLine(), "Type mismatched for oprands");
       }
       return new Type.IntType();
     }
@@ -169,12 +173,13 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
     if (ctx.lval() != null) {
       Type lvalType = visit(ctx.lval());
       if (lvalType instanceof Type.FuncType) {
-        printSemanticError(ASSIGN_TO_FUNC, ctx.start.getLine(), "Cannot assign to a function");
+        printSemanticError(ASSIGN_TO_FUNC, ctx.start.getLine(),
+            "The left-hand side of an assignment must be a variable");
       }
 
       Type exprType = visit(ctx.expr());
       if (lvalType != null && lvalType.getClass() != exprType.getClass()) {
-        printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "Cannot assign array to int");
+        printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "Type mismatched for assignment");
       }
     } else if (ctx.block() != null) {
       SysYScope scope = curScope;
@@ -203,7 +208,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
       Type.FuncType funcType = (Type.FuncType) curScope.getSymbol(curScope.getScopeName());
       Type exprType = ctx.expr() != null ? visit(ctx.expr()) : new Type.VoidType();
       if (funcType.getReturnType().getClass() != exprType.getClass()) {
-        printSemanticError(MIS_RET, ctx.start.getLine(), "Mismatched return type");
+        printSemanticError(MIS_RET, ctx.start.getLine(), "Type mismatched for return");
       }
     } else {
       visit(ctx.expr());
@@ -216,13 +221,13 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
   public Type visitLval(SysYParser.LvalContext ctx) {
     String id = ctx.IDENT().getText();
     if (!curScope.hasSymbol(id)) {
-      printSemanticError(UNDEF_VAR, ctx.start.getLine(), "Undefined variable");
+      printSemanticError(UNDEF_VAR, ctx.start.getLine(), String.format("Undefined variable: %s", id));
       return null;
     }
 
     Type type = curScope.getSymbol(ctx.IDENT().getText());
     if (type instanceof Type.IntType && !ctx.L_BRACKT().isEmpty()) {
-      printSemanticError(UNINDEXABLE_VAR, ctx.start.getLine(), "Int is not indexable");
+      printSemanticError(UNINDEXABLE_VAR, ctx.start.getLine(), String.format("Not an array: %s", id));
       return type;
     }
 
