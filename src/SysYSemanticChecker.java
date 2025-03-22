@@ -149,7 +149,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
           for (int i = 0; i < params.size(); i++) {
             Type paramType = params.get(i);
             Type argType = visit(args.get(i));
-            if (paramType.getClass() != argType.getClass()) {
+            if (argType == null || paramType.getClass() != argType.getClass()) {
               printSemanticError(MIS_PARAM, ctx.start.getLine(), "Function is not applicable for arguments");
             }
           }
