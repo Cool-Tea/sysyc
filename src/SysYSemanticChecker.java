@@ -144,13 +144,13 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
         var params = funcType.getParamTypes();
         var args = ctx.funcArgs().funcArg();
         if (params.size() != args.size()) {
-          printSemanticError(MIS_PARAM, ctx.start.getLine(), "Mismatched param number");
+          printSemanticError(MIS_PARAM, ctx.start.getLine(), "Function is not applicable for arguments");
         } else {
           for (int i = 0; i < params.size(); i++) {
             Type paramType = params.get(i);
             Type argType = visit(args.get(i));
             if (paramType.getClass() != argType.getClass()) {
-              printSemanticError(MIS_PARAM, ctx.start.getLine(), "Mismatched param type");
+              printSemanticError(MIS_PARAM, ctx.start.getLine(), "Function is not applicable for arguments");
             }
           }
         }
@@ -162,7 +162,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
       Type lType = visit(ctx.expr(0));
       Type rType = visit(ctx.expr(1));
       if (!(lType instanceof Type.IntType) || !(rType instanceof Type.IntType)) {
-        printSemanticError(MIS_OP, ctx.start.getLine(), "type.Type mismatched for oprands");
+        printSemanticError(MIS_OP, ctx.start.getLine(), "type.Type mismatched for operands");
         return null;
       }
       return lType;
