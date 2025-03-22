@@ -157,7 +157,11 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
       }
       return funcType.getReturnType();
     } else if (ctx.expr().size() == 1) {
-      return visit(ctx.expr(0));
+      Type exprType = visit(ctx.expr(0));
+      if (!(exprType instanceof Type.IntType)) {
+        printSemanticError(MIS_OP, ctx.start.getLine(), "type.Type mismatched for operands");
+      }
+      return exprType;
     } else {
       Type lType = visit(ctx.expr(0));
       Type rType = visit(ctx.expr(1));
