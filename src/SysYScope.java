@@ -22,7 +22,9 @@ public class SysYScope {
   }
 
   public Type getSymbol(String name) {
-    return symbolTable.get(name);
+    if (hasSymbol(name))
+      return symbolTable.get(name);
+    return fatherScope != null ? fatherScope.getSymbol(name) : null;
   }
 
   public void setFatherScope(SysYScope scope) {
