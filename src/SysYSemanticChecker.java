@@ -39,7 +39,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
 
     if (ctx.constInitVal() != null) {
       Type valType = visit(ctx.constInitVal());
-      if (valType == null || type.getClass() != valType.getClass()) {
+      if (valType != null && type.getClass() != valType.getClass()) {
         printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "type.Type mismatched for assignment");
       }
     }
@@ -65,7 +65,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
 
     if (ctx.initVal() != null) {
       Type valType = visit(ctx.initVal());
-      if (valType == null || type.getClass() != valType.getClass()) {
+      if (valType != null && type.getClass() != valType.getClass()) {
         printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "type.Type mismatched for assignment");
       }
     }
@@ -186,7 +186,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
             "The left-hand side of an assignment must be a variable");
       } else {
         Type exprType = visit(ctx.expr());
-        if (lvalType == null || exprType == null || !lvalType.isSameType(exprType)) {
+        if (lvalType != null && exprType != null && !lvalType.isSameType(exprType)) {
           printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "type.Type mismatched for assignment");
         }
       }
@@ -216,7 +216,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
     } else if (ctx.RETURN() != null) {
       Type.FuncType funcType = (Type.FuncType) curScope.getSymbol(curScope.getScopeName());
       Type exprType = ctx.expr() != null ? visit(ctx.expr()) : new Type.VoidType();
-      if (exprType == null || !funcType.getReturnType().isSameType(exprType)) {
+      if (exprType != null && !funcType.getReturnType().isSameType(exprType)) {
         printSemanticError(MIS_RET, ctx.start.getLine(), "type.Type mismatched for return");
       }
     } else {
