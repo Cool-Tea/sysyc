@@ -275,19 +275,18 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
     return new Type.ArrayType(new Type.IntType());
   }
 
-  // @Override
-  // public Type visitCond(SysYParser.CondContext ctx) {
-  // if (ctx.expr() != null)
-  // return visit(ctx.expr());
+  @Override
+  public Type visitCond(SysYParser.CondContext ctx) {
+    if (ctx.expr() != null)
+      return visit(ctx.expr());
 
-  // Type lType = visit(ctx.cond(0));
-  // Type rType = visit(ctx.cond(1));
-  // if (!(lType instanceof Type.IntType) || !(rType instanceof Type.IntType)) {
-  // printSemanticError(MIS_OP, ctx.start.getLine(), "type.Type mismatched for
-  // operands");
-  // return null;
-  // }
-  // return lType;
-  // }
+    Type lType = visit(ctx.cond(0));
+    Type rType = visit(ctx.cond(1));
+    if (!(lType instanceof Type.IntType) || !(rType instanceof Type.IntType)) {
+      printSemanticError(MIS_OP, ctx.start.getLine(), "type.Type mismatched for operands");
+      return null;
+    }
+    return lType;
+  }
 
 }
