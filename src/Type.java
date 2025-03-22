@@ -38,11 +38,7 @@ public class Type {
 
       ArrayType p1 = this;
       ArrayType p2 = (ArrayType) rhs;
-      while (p1 != null && p2 != null) {
-        p1 = (ArrayType) p1.elementType;
-        p2 = (ArrayType) p2.elementType;
-      }
-      return p1 == null && p2 == null;
+      return p1.elementType.isSameType(rhs);
     }
   }
 
