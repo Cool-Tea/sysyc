@@ -149,7 +149,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
           for (int i = 0; i < params.size(); i++) {
             Type paramType = params.get(i);
             Type argType = visit(args.get(i));
-            if (argType == null || paramType.getClass() != argType.getClass()) {
+            if (argType == null || !paramType.isSameType(argType)) {
               printSemanticError(MIS_PARAM, ctx.start.getLine(), "Function is not applicable for arguments");
             }
           }
@@ -183,7 +183,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
       }
 
       Type exprType = visit(ctx.expr());
-      if (lvalType != null && exprType != null && lvalType.getClass() != exprType.getClass()) {
+      if (lvalType != null && exprType != null && !lvalType.isSameType(exprType)) {
         printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "type.Type mismatched for assignment");
       }
     } else if (ctx.block() != null) {
@@ -212,7 +212,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
     } else if (ctx.RETURN() != null) {
       Type.FuncType funcType = (Type.FuncType) curScope.getSymbol(curScope.getScopeName());
       Type exprType = ctx.expr() != null ? visit(ctx.expr()) : new Type.VoidType();
-      if (exprType != null && funcType.getReturnType().getClass() != exprType.getClass()) {
+      if (exprType != null && !funcType.getReturnType().isSameType(exprType)) {
         printSemanticError(MIS_RET, ctx.start.getLine(), "type.Type mismatched for return");
       }
     } else {
