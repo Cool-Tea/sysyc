@@ -180,11 +180,11 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
       if (lvalType instanceof Type.FuncType) {
         printSemanticError(ASSIGN_TO_FUNC, ctx.start.getLine(),
             "The left-hand side of an assignment must be a variable");
-      }
-
-      Type exprType = visit(ctx.expr());
-      if (lvalType != null && exprType != null && !lvalType.isSameType(exprType)) {
-        printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "type.Type mismatched for assignment");
+      } else {
+        Type exprType = visit(ctx.expr());
+        if (lvalType != null && exprType != null && !lvalType.isSameType(exprType)) {
+          printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "type.Type mismatched for assignment");
+        }
       }
     } else if (ctx.block() != null) {
       SysYScope scope = curScope;
