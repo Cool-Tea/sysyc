@@ -17,6 +17,10 @@ public class SysYScope {
     return fatherScope != null ? fatherScope.hasSymbol(name) : false;
   }
 
+  public boolean currentHasSymbol(String name) {
+    return symbolTable.containsKey(name);
+  }
+
   public void addSymbol(String name, Type type) {
     symbolTable.put(name, type);
   }

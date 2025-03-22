@@ -23,7 +23,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
 
   @Override
   public Type visitConstDef(SysYParser.ConstDefContext ctx) {
-    if (curScope.hasSymbol(ctx.IDENT().getText())) {
+    if (curScope.currentHasSymbol(ctx.IDENT().getText())) {
       printSemanticError(REDEF_VAR, ctx.start.getLine(), "Redefined variable");
       return null;
     }
@@ -48,7 +48,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
 
   @Override
   public Type visitVarDef(SysYParser.VarDefContext ctx) {
-    if (curScope.hasSymbol(ctx.IDENT().getText())) {
+    if (curScope.currentHasSymbol(ctx.IDENT().getText())) {
       printSemanticError(REDEF_VAR, ctx.start.getLine(), "Redefined variable");
       return null;
     }
@@ -102,7 +102,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
 
   @Override
   public Type visitFuncParam(SysYParser.FuncParamContext ctx) {
-    if (curScope.hasSymbol(ctx.IDENT().getText())) {
+    if (curScope.currentHasSymbol(ctx.IDENT().getText())) {
       printSemanticError(REDEF_VAR, ctx.start.getLine(), "Redefined variable");
       return null;
     }
