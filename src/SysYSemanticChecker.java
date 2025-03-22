@@ -148,9 +148,11 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
       }
 
       Type.FuncType funcType = (Type.FuncType) type;
+      var params = funcType.getParamTypes();
 
-      if (ctx.funcArgs() != null) {
-        var params = funcType.getParamTypes();
+      if (ctx.funcArgs() == null && !params.isEmpty()) {
+        printSemanticError(MIS_PARAM, ctx.start.getLine(), "Function is not applicable for arguments");
+      } else if (ctx.funcArgs() != null) {
         var args = ctx.funcArgs().funcArg();
         if (params.size() != args.size()) {
           printSemanticError(MIS_PARAM, ctx.start.getLine(), "Function is not applicable for arguments");
