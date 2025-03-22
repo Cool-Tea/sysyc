@@ -210,6 +210,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
         printSemanticError(MIS_RET, ctx.start.getLine(), "Mismatched return type");
       }
     } else {
+      visit(ctx.expr());
     }
 
     return null;
