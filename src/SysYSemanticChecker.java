@@ -150,12 +150,11 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
       Type.FuncType funcType = (Type.FuncType) type;
       var params = funcType.getParamTypes();
 
-      // if (ctx.funcArgs() == null) {
-      // if (!params.isEmpty())
-      // printSemanticError(MIS_PARAM, ctx.start.getLine(), "Function is not
-      // applicable for arguments");
-      // } else {
-      if (ctx.funcArgs() != null) {
+      if (ctx.funcArgs() == null) {
+        if (!params.isEmpty())
+          printSemanticError(MIS_PARAM, ctx.start.getLine(), "Function is not applicable for arguments");
+      } else {
+        // if (ctx.funcArgs() != null) {
         var args = ctx.funcArgs().funcArg();
         if (params.size() != args.size()) {
           printSemanticError(MIS_PARAM, ctx.start.getLine(), "Function is not applicable for arguments");
@@ -281,9 +280,13 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
   public Type visitCond(SysYParser.CondContext ctx) {
     if (ctx.expr() != null)
       return visit(ctx.expr());
-    visit(ctx.cond(0));
-    visit(ctx.cond(1));
-    return null;
+    Type lType = visit(ctx.cond(0));
+    Type rType = visit(ctx.cond(1));
+    if (!(lType instanceof Type.IntType) || !(rType instanceof Type.IntType)) {
+      printSemanticError(MIS_OP, ctx.start.getLine(), "type.Type mismatched for operands");
+      return null;
+    }
+    return lType;
   }
 
 }
