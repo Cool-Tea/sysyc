@@ -15,7 +15,7 @@ ANTLRPATH = $(CLASSPATH)
 WORK_DIR 	= $(shell pwd)
 TEST_DIR  = $(WORK_DIR)/tests
 OUT_DIR   = $(WORK_DIR)/out
-part 	   := parser
+part 	   := semantic
 TESTFILES = $(subst $(TEST_DIR)/,,$(shell find $(TEST_DIR)/$(part) -name "*.sy"))
 OUTFILES  = $(addprefix $(OUT_DIR)/, $(subst .sy,.out, $(TESTFILES)))
 

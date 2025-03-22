@@ -61,8 +61,10 @@ public class Main {
       System.exit(1);
     }
 
-    SysYParserBaseVisitor<String> sysYVisitor = new SysYFormatter();
-    String formattedCode = sysYVisitor.visit(parseTree);
-    System.out.print(formattedCode);
+    SysYSemanticChecker checker = new SysYSemanticChecker();
+    checker.visit(parseTree);
+    if (!checker.hasError()) {
+      System.err.println("No semantic errors in the program!");
+    }
   }
 }
