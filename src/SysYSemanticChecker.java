@@ -156,7 +156,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
         }
       }
       return funcType.getReturnType();
-    } else if (ctx.PLUS() != null || ctx.MINUS() != null || ctx.NOT() != null) {
+    } else if (ctx.expr().size() == 1) {
       return visit(ctx.expr(0));
     } else {
       Type lType = visit(ctx.expr(0));
@@ -178,7 +178,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
       }
 
       Type exprType = visit(ctx.expr());
-      if (lvalType == null || (lvalType.getClass() != exprType.getClass())) {
+      if (lvalType != null && lvalType.getClass() != exprType.getClass()) {
         printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "Type mismatched for assignment");
       }
     } else if (ctx.block() != null) {
