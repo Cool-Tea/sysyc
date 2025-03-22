@@ -204,7 +204,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
       visit(ctx.block());
       curScope = scope;
     } else if (ctx.IF() != null) {
-      // visit(ctx.cond());
+      visit(ctx.cond());
       SysYScope scope = curScope;
       curScope = new SysYScope(scope, scope.getScopeName());
       visit(ctx.stmt(0));
@@ -216,7 +216,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
         curScope = scope;
       }
     } else if (ctx.WHILE() != null) {
-      // visit(ctx.cond());
+      visit(ctx.cond());
       SysYScope scope = curScope;
       curScope = new SysYScope(scope, scope.getScopeName());
       visit(ctx.stmt(0));
