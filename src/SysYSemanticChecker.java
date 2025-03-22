@@ -120,9 +120,6 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
         visit(ctx.expr(i - 1));
       type = new Type.ArrayType(type);
     }
-    for (var expr : ctx.expr()) {
-      visit(expr);
-    }
 
     curScope.addSymbol(id, type);
 
@@ -279,14 +276,9 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
   public Type visitCond(SysYParser.CondContext ctx) {
     if (ctx.expr() != null)
       return visit(ctx.expr());
-
-    Type lType = visit(ctx.cond(0));
-    Type rType = visit(ctx.cond(1));
-    if (!(lType instanceof Type.IntType) || !(rType instanceof Type.IntType)) {
-      printSemanticError(MIS_OP, ctx.start.getLine(), "type.Type mismatched for operands");
-      return null;
-    }
-    return lType;
+    visit(ctx.cond(0));
+    visit(ctx.cond(1));
+    return null;
   }
 
 }
