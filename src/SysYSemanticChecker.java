@@ -73,7 +73,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
   public Type visitFuncDef(SysYParser.FuncDefContext ctx) {
     if (curScope.hasSymbol(ctx.IDENT().getText())) {
       printSemanticError(REDEF_FUNC, ctx.start.getLine(),
-          String.format("Redefined function : %s", ctx.IDENT().getText()));
+          String.format("Redefined function: %s", ctx.IDENT().getText()));
       return null;
     }
 
@@ -162,7 +162,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
       Type lType = visit(ctx.expr(0));
       Type rType = visit(ctx.expr(1));
       if (!(lType instanceof Type.IntType) || !(rType instanceof Type.IntType)) {
-        printSemanticError(MIS_OP, ctx.start.getLine(), "Type mismatched for oprands");
+        printSemanticError(MIS_OP, ctx.start.getLine(), "type.Type mismatched for oprands");
         return null;
       }
       return lType;
@@ -180,7 +180,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
 
       Type exprType = visit(ctx.expr());
       if (lvalType != null && exprType != null && lvalType.getClass() != exprType.getClass()) {
-        printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "Type mismatched for assignment");
+        printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "type.Type mismatched for assignment");
       }
     } else if (ctx.block() != null) {
       SysYScope scope = curScope;
@@ -209,7 +209,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
       Type.FuncType funcType = (Type.FuncType) curScope.getSymbol(curScope.getScopeName());
       Type exprType = ctx.expr() != null ? visit(ctx.expr()) : new Type.VoidType();
       if (funcType.getReturnType().getClass() != exprType.getClass()) {
-        printSemanticError(MIS_RET, ctx.start.getLine(), "Type mismatched for return");
+        printSemanticError(MIS_RET, ctx.start.getLine(), "type.Type mismatched for return");
       }
     } else {
       visit(ctx.expr());
