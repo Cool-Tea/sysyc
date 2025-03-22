@@ -26,7 +26,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
     String id = ctx.IDENT().getText();
     if (curScope.currentHasSymbol(id)) {
       printSemanticError(REDEF_VAR, ctx.start.getLine(),
-          String.format("Redefined variable: %s", ctx.IDENT().getText()));
+          String.format("Redefined variable: %s", id));
       return null;
     }
 
@@ -52,7 +52,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
     String id = ctx.IDENT().getText();
     if (curScope.currentHasSymbol(id)) {
       printSemanticError(REDEF_VAR, ctx.start.getLine(),
-          String.format("Redefined variable: %s", ctx.IDENT().getText()));
+          String.format("Redefined variable: %s", id));
       return null;
     }
 
@@ -75,18 +75,19 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
 
   @Override
   public Type visitFuncDef(SysYParser.FuncDefContext ctx) {
-    if (curScope.hasSymbol(ctx.IDENT().getText())) {
+    String id = ctx.IDENT().getText();
+    if (curScope.hasSymbol(id)) {
       printSemanticError(REDEF_FUNC, ctx.start.getLine(),
-          String.format("Redefined function: %s", ctx.IDENT().getText()));
+          String.format("Redefined function: %s", id));
       return null;
     }
 
     Type retType = ctx.INT() != null ? new Type.IntType() : new Type.VoidType();
     Type.FuncType funcType = new Type.FuncType(retType);
-    curScope.addSymbol(ctx.IDENT().getText(), funcType);
+    curScope.addSymbol(id, funcType);
 
     SysYScope scope = curScope;
-    curScope = new SysYScope(scope, ctx.IDENT().getText());
+    curScope = new SysYScope(scope, id);
 
     if (ctx.funcParams() != null) {
       for (var param : ctx.funcParams().funcParam()) {
@@ -105,9 +106,10 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
 
   @Override
   public Type visitFuncParam(SysYParser.FuncParamContext ctx) {
-    if (curScope.currentHasSymbol(ctx.IDENT().getText())) {
+    String id = ctx.IDENT().getText();
+    if (curScope.currentHasSymbol(id)) {
       printSemanticError(REDEF_VAR, ctx.start.getLine(),
-          String.format("Redefined variable: %s", ctx.IDENT().getText()));
+          String.format("Redefined variable: %s", id));
       return null;
     }
 
@@ -116,7 +118,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
       type = new Type.ArrayType(type);
     }
 
-    curScope.addSymbol(ctx.IDENT().getText(), type);
+    curScope.addSymbol(id, type);
 
     return type;
   }
