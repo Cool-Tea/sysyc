@@ -119,7 +119,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
 
   @Override
   public Type visitExpr(SysYParser.ExprContext ctx) {
-    if (ctx.L_PAREN() != null) {
+    if (ctx.L_PAREN() != null && !ctx.expr().isEmpty()) {
       return visit(ctx.expr(0));
     } else if (ctx.lval() != null) {
       return visit(ctx.lval());
