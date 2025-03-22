@@ -36,7 +36,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
 
     if (ctx.constInitVal() != null) {
       Type valType = visit(ctx.constInitVal());
-      if (type.getClass() != valType.getClass()) {
+      if (valType != null && type.getClass() != valType.getClass()) {
         printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "Assign type mismatched");
       }
     }
@@ -59,7 +59,7 @@ public class SysYSemanticChecker extends SysYParserBaseVisitor<Type> {
 
     if (ctx.initVal() != null) {
       Type valType = visit(ctx.initVal());
-      if (type.getClass() != valType.getClass()) {
+      if (valType != null && type.getClass() != valType.getClass()) {
         printSemanticError(NE_TYPE_ASSIGN, ctx.start.getLine(), "Assign type mismatched");
       }
     }
