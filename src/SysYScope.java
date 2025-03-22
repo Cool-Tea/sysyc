@@ -22,7 +22,7 @@ public class SysYScope {
   }
 
   public Type getSymbol(String name) {
-    if (hasSymbol(name))
+    if (symbolTable.containsKey(name))
       return symbolTable.get(name);
     return fatherScope != null ? fatherScope.getSymbol(name) : null;
   }
