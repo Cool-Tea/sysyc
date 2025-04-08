@@ -1,21 +1,21 @@
 include Makefile.git
 
 DOMAINNAME = oj.compilers.cpl.icu
-ANTLR = java -jar $(ANTLRPATH) -listener -visitor -long-messages
-JAVAC = javac -g
-JAVA = java
+ANTLR 		 = java -jar $(ANTLRPATH) -listener -visitor -long-messages
+JAVAC 		 = javac -g
+JAVA 			 = java
 
-PFILE = $(shell find . -name "SysYParser.g4")
-LFILE = $(shell find . -name "SysYLexer.g4")
-JAVAFILE = $(shell find . -name "*.java")
-JARFILE = $(shell find . -name "*.jar")
-ANTLRPATH = /usr/share/java/antlr-complete.jar
-JARPATH = $(shell echo $(JARFILE) | tr ' ' ':'):$(ANTLRPATH)
+PFILE      = $(shell find . -name "SysYParser.g4")
+LFILE      = $(shell find . -name "SysYLexer.g4")
+JAVAFILE   = $(shell find . -name "*.java")
+JARFILE    = $(shell find . -name "*.jar")
+ANTLRPATH  = /usr/share/java/antlr-complete.jar
+JARPATH 	 = $(shell echo $(JARFILE) | tr ' ' ':'):$(ANTLRPATH)
 
 WORK_DIR 	= $(shell pwd)
 TEST_DIR  = $(WORK_DIR)/tests
 OUT_DIR   = $(WORK_DIR)/out
-part 	   := semantic
+part 	   := code-gen
 TESTFILES = $(subst $(TEST_DIR)/,,$(shell find $(TEST_DIR)/$(part) -name "*.sy"))
 OUTFILES  = $(addprefix $(OUT_DIR)/, $(subst .sy,.out, $(TESTFILES)))
 

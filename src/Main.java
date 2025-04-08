@@ -18,8 +18,8 @@ public class Main {
   }
 
   public static void main(String[] args) throws IOException {
-    if (args.length < 2) {
-      System.out.println("Must have one input file and one output file!");
+    if (args.length < 1) {
+      System.out.println("Must have one input file!");
       System.exit(1);
     }
 
