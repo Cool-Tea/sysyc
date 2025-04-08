@@ -1,9 +1,7 @@
 include Makefile.git
 
-CLASSPATH=/usr/share/java/antlr-complete.jar
-
 DOMAINNAME = oj.compilers.cpl.icu
-ANTLR = java -jar $(CLASSPATH) -listener -visitor -long-messages
+ANTLR = java -jar $(ANTLRPATH) -listener -visitor -long-messages
 JAVAC = javac -g
 JAVA = java
 
@@ -12,7 +10,7 @@ LFILE = $(shell find . -name "SysYLexer.g4")
 JAVAFILE = $(shell find . -name "*.java")
 JARFILE = $(shell find . -name "*.jar")
 JARPATH = $(shell echo $(JARFILE) | tr ' ' ':')
-ANTLRPATH = $(CLASSPATH)
+ANTLRPATH = /usr/share/java/antlr-complete.jar
 
 WORK_DIR 	= $(shell pwd)
 TEST_DIR  = $(WORK_DIR)/tests
