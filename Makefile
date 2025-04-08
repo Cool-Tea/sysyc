@@ -10,10 +10,10 @@ JAVA = java
 PFILE = $(shell find . -name "SysYParser.g4")
 LFILE = $(shell find . -name "SysYLexer.g4")
 JAVAFILE = $(shell find . -name "*.java")
-LIB = $(shell find . -name "*.jar")
 ANTLRPATH = $(CLASSPATH)
 
 WORK_DIR 	= $(shell pwd)
+LIB_DIR 	= $(WORK_DIR)/lib
 TEST_DIR  = $(WORK_DIR)/tests
 OUT_DIR   = $(WORK_DIR)/out
 part 	   := semantic
@@ -23,7 +23,7 @@ OUTFILES  = $(addprefix $(OUT_DIR)/, $(subst .sy,.out, $(TESTFILES)))
 compile: clean antlr
 	@$(call git_commit,"make")
 	@mkdir -p classes
-	@$(JAVAC) $(JAVAFILE) -d classes
+	@$(JAVAC) $(JAVAFILE) -cp $(LIB_DIR) -d classes
 
 run: compile
 	@java -classpath ./classes:$(ANTLRPATH) Main $(FILEPATH)
