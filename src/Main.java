@@ -3,43 +3,23 @@ import java.io.IOException;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
-// import org.antlr.v4.runtime.Token;
-// import org.antlr.v4.runtime.Vocabulary;
 import org.antlr.v4.runtime.tree.ParseTree;
+import org.bytedeco.llvm.global.LLVM;
+
+import static org.bytedeco.llvm.global.LLVM.LLVMInitializeCore;
+import static org.bytedeco.llvm.global.LLVM.LLVMInitializeNativeAsmPrinter;
+import static org.bytedeco.llvm.global.LLVM.LLVMInitializeNativeTarget;
 
 public class Main {
-  // public static Vocabulary vocabulary = SysYLexer.VOCABULARY;
-
-  // private static final boolean isHexadecimal(String number) {
-  // return number.startsWith("0x") || number.startsWith("0X");
-  // }
-
-  // private static final boolean isOctal(String number) {
-  // return number.startsWith("0") && number.length() > 1;
-  // }
-
-  // public static void printToken(Token t) {
-  // int line = t.getLine();
-  // int type = t.getType();
-  // String name = vocabulary.getSymbolicName(type);
-  // String value = t.getText();
-  // if (name.equals("INTEGER_CONST")) {
-  // int v = 0;
-  // if (isHexadecimal(value)) {
-  // v = Integer.valueOf(value.substring(2), 16);
-  // } else if (isOctal(value)) {
-  // v = Integer.valueOf(value.substring(1), 8);
-  // } else {
-  // v = Integer.valueOf(value);
-  // }
-  // value = Integer.toString(v);
-  // }
-  // System.err.println(String.format("%s %s at Line %d.", name, value, line));
-  // }
+  static {
+    LLVMInitializeCore(LLVM.LLVMGetGlobalPassRegistry());
+    LLVMInitializeNativeTarget();
+    LLVMInitializeNativeAsmPrinter();
+  }
 
   public static void main(String[] args) throws IOException {
-    if (args.length == 0) {
-      System.out.println("Must have at least one input file!");
+    if (args.length < 2) {
+      System.out.println("Must have one input file and one output file!");
       System.exit(1);
     }
 
@@ -61,10 +41,7 @@ public class Main {
       System.exit(1);
     }
 
-    SysYSemanticChecker checker = new SysYSemanticChecker();
-    checker.visit(parseTree);
-    if (!checker.hasError()) {
-      System.err.println("No semantic errors in the program!");
-    }
+    SysYCodeGenerator generator = new SysYCodeGenerator(args[1]);
+    generator.visit(parseTree);
   }
 }
