@@ -10,6 +10,7 @@ JAVA = java
 PFILE = $(shell find . -name "SysYParser.g4")
 LFILE = $(shell find . -name "SysYLexer.g4")
 JAVAFILE = $(shell find . -name "*.java")
+LIB = $(shell find . -name "*.jar")
 ANTLRPATH = $(CLASSPATH)
 
 WORK_DIR 	= $(shell pwd)
