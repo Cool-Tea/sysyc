@@ -9,8 +9,8 @@ PFILE = $(shell find . -name "SysYParser.g4")
 LFILE = $(shell find . -name "SysYLexer.g4")
 JAVAFILE = $(shell find . -name "*.java")
 JARFILE = $(shell find . -name "*.jar")
-JARPATH = $(shell echo $(JARFILE) | tr ' ' ':')
 ANTLRPATH = /usr/share/java/antlr-complete.jar
+JARPATH = $(shell echo $(JARFILE) | tr ' ' ':'):$(ANTLRPATH)
 
 WORK_DIR 	= $(shell pwd)
 TEST_DIR  = $(WORK_DIR)/tests
@@ -25,7 +25,7 @@ compile: clean antlr
 	@$(JAVAC) $(JAVAFILE) -cp $(JARPATH) -d classes
 
 run: compile
-	@java -classpath ./classes:$(ANTLRPATH):$(JARPATH) Main $(FILEPATH)
+	@java -classpath ./classes:$(JARPATH) Main $(FILEPATH)
 
 antlr: $(LFILE) $(PFILE) 
 	@$(ANTLR) $(PFILE) $(LFILE)
