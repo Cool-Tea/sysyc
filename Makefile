@@ -1,6 +1,6 @@
 include Makefile.git
 
-export CLASSPATH=/usr/share/java/antlr-complete.jar
+CLASSPATH=/usr/share/java/antlr-complete.jar
 
 DOMAINNAME = oj.compilers.cpl.icu
 ANTLR = java -jar $(CLASSPATH) -listener -visitor -long-messages
