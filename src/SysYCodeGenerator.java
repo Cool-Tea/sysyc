@@ -136,13 +136,15 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       }
 
       int paramSize = LLVMCountParams(func);
+      LLVMTypeRef retType = LLVMGetElementType(LLVMTypeOf(func));
+      String retName = LLVMGetTypeKind(retType) == LLVMVoidTypeKind ? "" : "calltmp";
 
       if (ctx.funcArgs() == null) {
         if (paramSize > 0) {
           throw new RuntimeException("Mismatched param type");
         } else {
           PointerPointer<LLVMValueRef> args = new PointerPointer<>();
-          return LLVMBuildCall2(builder, LLVMGetElementType(LLVMTypeOf(func)), func, args, 0, "calltmp");
+          return LLVMBuildCall2(builder, retType, func, args, 0, retName);
         }
       }
 
@@ -161,7 +163,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
         args.put(i, arg);
       }
 
-      return LLVMBuildCall2(builder, LLVMGetElementType(LLVMTypeOf(func)), func, args, paramSize, "calltmp");
+      return LLVMBuildCall2(builder, retType, func, args, paramSize, retName);
     } else if (ctx.expr().size() == 1) {
       LLVMValueRef v = visit(ctx.expr(0));
       if (isPointer(v)) {
