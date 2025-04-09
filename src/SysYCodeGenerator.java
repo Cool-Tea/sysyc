@@ -157,7 +157,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
         args.put(i, arg);
       }
 
-      return LLVMBuildCall2(builder, LLVMTypeOf(func), func, args, paramSize, "calltmp");
+      return LLVMBuildCall2(builder, LLVMGetElementType(LLVMTypeOf(func)), func, args, paramSize, "calltmp");
     } else if (ctx.expr().size() == 1) {
       LLVMValueRef v = visit(ctx.expr(0));
       if (isPointer(v)) {
