@@ -18,7 +18,7 @@ OUT_DIR   = $(WORK_DIR)/out
 part 	   := code-gen
 TESTFILES = $(subst $(TEST_DIR)/,,$(shell find $(TEST_DIR)/$(part) -name "*.sy"))
 OUTFILES  = $(addprefix $(OUT_DIR)/, $(subst .sy,.out, $(TESTFILES)))
-EXECS     = $(addprefix $(OUT_DIR)/, $(subst .sy,.custom, $(TESTFILES)))
+EXECS     = $(addprefix $(OUT_DIR)/, $(subst .sy,.cus, $(TESTFILES)))
 STDEXECS  = $(addprefix $(OUT_DIR)/, $(subst .sy,.std, $(TESTFILES)))
 
 compile: clean antlr
@@ -32,18 +32,6 @@ run: compile
 antlr: $(LFILE) $(PFILE) 
 	@$(ANTLR) $(PFILE) $(LFILE)
 
-$(OUT_DIR)/%.custom: $(TEST_DIR)/%.sy
-	@mkdir -p $(dir $@)
-	@java -classpath ./classes:$(JARPATH) Main $< $@ ; true
-	@llc $@ -o $@
-	@clang $@ -o $@
-
-$(OUT_DIR)/%.std: $(TEST_DIR)/%.sy $(OUT_DIR)/%.custom
-	@clang -xc $< -o $@
-	@$(WORK_DIR)/script/check.sh $(word 2, $^) $@
-
-test-ir: compile $(STDEXECS)
-
 $(OUT_DIR)/%.out: $(TEST_DIR)/%.sy $(TEST_DIR)/%.out
 	@mkdir -p $(dir $@)
 	@echo "TESTING $<"
@@ -52,7 +40,18 @@ $(OUT_DIR)/%.out: $(TEST_DIR)/%.sy $(TEST_DIR)/%.out
 
 test: compile $(OUTFILES)
 	@$(call git_commit, "test")
-	@echo Done
+
+$(OUT_DIR)/%.std: $(TEST_DIR)/%.sy
+	@clang -xc $< -o $@
+
+$(OUT_DIR)/%.cus: $(TEST_DIR)/%.sy $(OUT_DIR)/%.std
+	@mkdir -p $(dir $@)
+	@java -classpath ./classes:$(JARPATH) Main $< $(subst .sy,.out, $<) ; true
+	@llc $(subst .sy,.out, $<) -o $(subst .sy,.s, $<)
+	@clang $(subst .sy,.s, $<) -o $@
+	@$(WORK_DIR)/script/check.sh $@ $(word 2, $^)
+
+test-ir: compile $(EXECS)
 
 clean:
 	@rm -f src/*.tokens
