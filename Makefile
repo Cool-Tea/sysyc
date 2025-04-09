@@ -66,4 +66,4 @@ submit: clean
 	@git gc
 	@bash submit.sh
 
-.PHONY: compile antlr test run clean submit
+.PHONY: compile antlr test test-ir run clean submit
