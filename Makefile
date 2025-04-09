@@ -52,6 +52,7 @@ $(OUT_DIR)/%.std: $(TEST_DIR)/%.sy $(OUT_DIR)/%.custom
 	@$(WORK_DIR)/script/check.sh $(word 2, $^) $@
 
 test-ir: compile $(STDEXECS)
+	@echo Done
 
 clean:
 	@rm -f src/*.tokens
