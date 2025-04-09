@@ -2,8 +2,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
-import org.antlr.v4.runtime.tree.ParseTree;
-
 import org.bytedeco.javacpp.BytePointer;
 import org.bytedeco.javacpp.PointerPointer;
 import org.bytedeco.llvm.LLVM.*;
@@ -33,11 +31,8 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
   private LLVMTypeRef i32Type = LLVMInt32Type();
   private LLVMTypeRef voidType = LLVMVoidType();
 
-  private String output;
-
-  public SysYCodeGenerator(String outputFile) {
+  public SysYCodeGenerator() {
     symtabStack.add(new HashMap<>()); // global symtab
-    output = outputFile;
   }
 
   private HashMap<String, LLVMValueRef> getCurrentSymTab() {
@@ -65,13 +60,13 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     return null;
   }
 
-  @Override
-  public LLVMValueRef visit(ParseTree tree) {
-    LLVMValueRef ret = super.visit(tree);
+  public void printModule() {
     LLVMDumpModule(mod);
-    // BytePointer err = new BytePointer();
-    // LLVMPrintModuleToFile(mod, output, err);
-    return ret;
+  }
+
+  public void save(String path) {
+    BytePointer err = new BytePointer();
+    LLVMPrintModuleToFile(mod, path, err);
   }
 
   @Override

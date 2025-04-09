@@ -41,7 +41,9 @@ public class Main {
       System.exit(1);
     }
 
-    SysYCodeGenerator generator = new SysYCodeGenerator(args[1]);
+    SysYCodeGenerator generator = new SysYCodeGenerator();
     generator.visit(parseTree);
+    generator.printModule();
+    // generator.save(args[1]);
   }
 }
