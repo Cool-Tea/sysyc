@@ -180,8 +180,9 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       paramTypes.put(i, i32Type);
     }
 
+    String funcName = ctx.IDENT().getText();
     LLVMTypeRef funcType = LLVMFunctionType(retType, paramTypes, paramSize, 0);
-    LLVMValueRef func = LLVMAddFunction(mod, ctx.IDENT().getText(), funcType);
+    LLVMValueRef func = LLVMAddFunction(mod, funcName, funcType);
     pushSymTab();
     var symtab = getCurrentSymTab();
     for (int i = 0; i < paramSize; i++) {
@@ -191,7 +192,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       symtab.put(name, param);
     }
 
-    LLVMBasicBlockRef entry = LLVMAppendBasicBlock(func, "entry");
+    LLVMBasicBlockRef entry = LLVMAppendBasicBlock(func, funcName + "Entry");
     LLVMPositionBuilderAtEnd(builder, entry);
 
     visit(ctx.block()); // ret shall be built in block
