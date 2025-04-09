@@ -43,6 +43,14 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     return symtabStack.size() == 1;
   }
 
+  private void pushSymTab() {
+    symtabStack.add(new HashMap<>());
+  }
+
+  private void popSymTab() {
+    symtabStack.remove(symtabStack.size() - 1);
+  }
+
   private boolean isPointer(LLVMValueRef value) {
     int type = LLVMGetValueKind(value);
     switch (type) {
@@ -59,12 +67,8 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     }
   }
 
-  private void pushSymTab() {
-    symtabStack.add(new HashMap<>());
-  }
-
-  private void popSymTab() {
-    symtabStack.remove(symtabStack.size() - 1);
+  private boolean isCurrentTerminated() {
+    return LLVMGetBasicBlockTerminator(LLVMGetInsertBlock(builder)) != null;
   }
 
   private LLVMValueRef getSymbol(String name) {
@@ -226,14 +230,15 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     LLVMBasicBlockRef entry = LLVMAppendBasicBlock(func, funcName + "Entry");
     LLVMPositionBuilderAtEnd(builder, entry);
 
-    visit(ctx.block()); // ret shall be built in block
-    if (LLVMGetBasicBlockTerminator(LLVMGetInsertBlock(builder)) == null) {
-      if (retType == voidType) {
+    visit(ctx.block());
+    if (!isCurrentTerminated()) {
+      if (ctx.VOID() != null) {
         LLVMBuildRetVoid(builder);
       } else {
         LLVMBuildRet(builder, LLVMConstInt(i32Type, 0, 0));
       }
     }
+
     LLVMVerifyFunction(func, 0);
 
     popSymTab();
@@ -310,13 +315,17 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
 
       LLVMPositionBuilderAtEnd(builder, thenBr);
       visit(ctx.stmt(0));
-      LLVMBuildBr(builder, end);
+      if (!isCurrentTerminated()) {
+        LLVMBuildBr(builder, end);
+      }
       // thenBr = LLVMGetInsertBlock(builder);
 
       if (ctx.ELSE() != null) {
         LLVMPositionBuilderAtEnd(builder, elseBr);
         visit(ctx.stmt(1));
-        LLVMBuildBr(builder, end);
+        if (!isCurrentTerminated()) {
+          LLVMBuildBr(builder, end);
+        }
         // elseBr = LLVMGetInsertBlock(builder);
       }
 
@@ -339,7 +348,9 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
 
       LLVMPositionBuilderAtEnd(builder, body);
       visit(ctx.stmt(0));
-      LLVMBuildBr(builder, cond);
+      if (!isCurrentTerminated()) {
+        LLVMBuildBr(builder, cond);
+      }
       // body = LLVMGetInsertBlock(builder);
 
       LLVMPositionBuilderAtEnd(builder, end);
