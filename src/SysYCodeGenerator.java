@@ -31,6 +31,8 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
   private LLVMTypeRef i32Type = LLVMInt32Type();
   private LLVMTypeRef voidType = LLVMVoidType();
 
+  private LLVMTypeRef funcRetType = null;
+
   public SysYCodeGenerator() {
     symtabStack.add(new HashMap<>()); // global symtab
   }
@@ -197,6 +199,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
 
   @Override
   public LLVMValueRef visitFuncDef(SysYParser.FuncDefContext ctx) {
+    funcRetType = null;
     LLVMTypeRef retType = ctx.VOID() != null ? voidType : i32Type;
     int paramSize = 0;
     List<SysYParser.FuncParamContext> funcParams = null;
@@ -227,6 +230,13 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     LLVMPositionBuilderAtEnd(builder, entry);
 
     visit(ctx.block()); // ret shall be built in block
+    if (funcRetType == null) {
+      if (retType == voidType) {
+        LLVMBuildRetVoid(builder);
+      } else {
+        LLVMBuildRet(builder, LLVMConstInt(i32Type, 0, 0));
+      }
+    }
     LLVMVerifyFunction(func, 0);
 
     popSymTab();
