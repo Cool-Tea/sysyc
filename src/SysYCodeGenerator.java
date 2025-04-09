@@ -256,6 +256,9 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     // TODO: support array
     LLVMValueRef variable = null;
     LLVMValueRef initV = visit(ctx.constInitVal());
+    if (isPointer(initV)) {
+      initV = LLVMBuildLoad2(builder, i32Type, initV, "tmp");
+    }
     if (isInGlobalScope()) {
       variable = LLVMAddGlobal(mod, i32Type, ctx.IDENT().getText());
       LLVMSetInitializer(variable, initV);
@@ -275,6 +278,9 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       variable = LLVMAddGlobal(mod, i32Type, ctx.IDENT().getText());
       if (ctx.initVal() != null) {
         LLVMValueRef initV = visit(ctx.initVal());
+        if (isPointer(initV)) {
+          initV = LLVMBuildLoad2(builder, i32Type, initV, "tmp");
+        }
         LLVMSetInitializer(variable, initV);
       } else {
         LLVMSetInitializer(variable, LLVMConstInt(i32Type, 0, 0));
@@ -283,6 +289,9 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       variable = LLVMBuildAlloca(builder, i32Type, ctx.IDENT().getText());
       if (ctx.initVal() != null) {
         LLVMValueRef initV = visit(ctx.initVal());
+        if (isPointer(initV)) {
+          initV = LLVMBuildLoad2(builder, i32Type, initV, "tmp");
+        }
         LLVMBuildStore(builder, initV, variable);
       }
     }
@@ -299,6 +308,9 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
         throw new RuntimeException(String.format("Cannot fint variable %s", name));
       }
       LLVMValueRef value = visit(ctx.expr());
+      if (isPointer(value)) {
+        value = LLVMBuildLoad2(builder, i32Type, value, "tmp");
+      }
       LLVMBuildStore(builder, value, lval);
       return null;
     } else if (ctx.block() != null) {
