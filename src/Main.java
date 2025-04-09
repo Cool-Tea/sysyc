@@ -43,7 +43,7 @@ public class Main {
 
     SysYCodeGenerator generator = new SysYCodeGenerator();
     generator.visit(parseTree);
-    generator.printModule();
-    // generator.save(args[1]);
+    // generator.printModule();
+    generator.save(args[1]);
   }
 }
