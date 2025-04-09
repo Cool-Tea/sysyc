@@ -43,8 +43,20 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     return symtabStack.size() == 1;
   }
 
-  private boolean isGlobalVariable(LLVMValueRef value) {
-    return LLVMGetValueKind(value) == LLVMGlobalVariableValueKind;
+  private boolean isPointer(LLVMValueRef value) {
+    int type = LLVMGetValueKind(value);
+    switch (type) {
+      case LLVMGlobalVariableValueKind:
+        return true;
+      case LLVMInstructionValueKind: {
+        if (LLVMGetInstructionOpcode(value) == LLVMAlloca)
+          return true;
+        else
+          return false;
+      }
+      default:
+        return false;
+    }
   }
 
   private void pushSymTab() {
@@ -139,7 +151,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       for (int i = 0; i < paramSize; i++) {
         var funcArg = funcArgs.get(i);
         LLVMValueRef arg = visit(funcArg);
-        if (isGlobalVariable(arg)) {
+        if (isPointer(arg)) {
           arg = LLVMBuildLoad2(builder, i32Type, arg, "argtmp");
         }
         args.put(i, arg);
@@ -148,7 +160,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       return LLVMBuildCall2(builder, LLVMTypeOf(func), func, args, paramSize, "calltmp");
     } else if (ctx.expr().size() == 1) {
       LLVMValueRef v = visit(ctx.expr(0));
-      if (isGlobalVariable(v)) {
+      if (isPointer(v)) {
         v = LLVMBuildLoad2(builder, i32Type, v, "tmp");
       }
       if (ctx.PLUS() != null) {
@@ -160,13 +172,14 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       }
     } else {
       LLVMValueRef lhs = visit(ctx.expr(0));
-      if (isGlobalVariable(lhs)) {
+      if (isPointer(lhs)) {
         lhs = LLVMBuildLoad2(builder, i32Type, lhs, "tmp");
       }
       LLVMValueRef rhs = visit(ctx.expr(1));
-      if (isGlobalVariable(rhs)) {
+      if (isPointer(rhs)) {
         rhs = LLVMBuildLoad2(builder, i32Type, rhs, "tmp");
       }
+
       if (ctx.MUL() != null) {
         return LLVMBuildMul(builder, lhs, rhs, "multmp");
       } else if (ctx.DIV() != null) {
