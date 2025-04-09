@@ -5,6 +5,7 @@ import java.util.List;
 import org.bytedeco.javacpp.BytePointer;
 import org.bytedeco.javacpp.PointerPointer;
 import org.bytedeco.llvm.LLVM.*;
+import org.stringtemplate.v4.compiler.STParser.namedArg_return;
 
 import static org.bytedeco.llvm.global.LLVM.*;
 
@@ -222,18 +223,19 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     LLVMTypeRef funcType = LLVMFunctionType(retType, paramTypes, paramSize, 0);
     LLVMValueRef func = LLVMAddFunction(mod, funcName, funcType);
     getCurrentSymTab().put(funcName, func);
-
     pushSymTab();
+
+    LLVMBasicBlockRef entry = LLVMAppendBasicBlock(func, funcName + "Entry");
+    LLVMPositionBuilderAtEnd(builder, entry);
     var symtab = getCurrentSymTab();
     for (int i = 0; i < paramSize; i++) {
       LLVMValueRef param = LLVMGetParam(func, i);
       var funcParam = funcParams.get(i);
       String name = funcParam.IDENT().getText();
-      symtab.put(name, param);
+      LLVMValueRef local = LLVMBuildAlloca(builder, i32Type, name);
+      LLVMBuildStore(builder, param, local);
+      symtab.put(name, local);
     }
-
-    LLVMBasicBlockRef entry = LLVMAppendBasicBlock(func, funcName + "Entry");
-    LLVMPositionBuilderAtEnd(builder, entry);
 
     visit(ctx.block());
     if (!isCurrentTerminated()) {
