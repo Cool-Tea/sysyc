@@ -32,6 +32,18 @@ run: compile
 antlr: $(LFILE) $(PFILE) 
 	@$(ANTLR) $(PFILE) $(LFILE)
 
+$(OUT_DIR)/%.custom: $(TEST_DIR)/%.sy
+	@mkdir -p $(dir $@)
+	@java -classpath ./classes:$(JARPATH) Main $< $@ ; true
+	@llc $@ -o $@
+	@clang $@ -o $@
+
+$(OUT_DIR)/%.std: $(TEST_DIR)/%.sy $(OUT_DIR)/%.custom
+	@clang -xc $< -o $@
+	@$(WORK_DIR)/script/check.sh $(word 2, $^) $@
+
+test-ir: compile $(STDEXECS)
+
 $(OUT_DIR)/%.out: $(TEST_DIR)/%.sy $(TEST_DIR)/%.out
 	@mkdir -p $(dir $@)
 	@echo "TESTING $<"
@@ -40,18 +52,6 @@ $(OUT_DIR)/%.out: $(TEST_DIR)/%.sy $(TEST_DIR)/%.out
 
 test: compile $(OUTFILES)
 	@$(call git_commit, "test")
-
-$(OUT_DIR)/%.custom: $(TEST_DIR)/%.sy
-	@mkdir -p $(dir $@)
-	@java -classpath ./classes:$(JARPATH) Main $< $(subst .sy,.out, $<) ; true
-	@llc $(subst .sy,.out, $<) -o $(subst .sy,.s, $<)
-	@clang $(subst .sy,.s, $<) -o $@
-
-$(OUT_DIR)/%.std: $(TEST_DIR)/%.sy $(OUT_DIR)/%.custom
-	@clang -xc $< -o $@
-	@$(WORK_DIR)/script/check.sh $(word 2, $^) $@
-
-test-ir: compile $(STDEXECS)
 	@echo Done
 
 clean:
