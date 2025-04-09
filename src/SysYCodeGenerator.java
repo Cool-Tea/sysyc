@@ -40,12 +40,6 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     output = outputFile;
   }
 
-  @Override
-  protected void finalize() {
-    LLVMDisposeBuilder(builder);
-    LLVMDisposeModule(mod);
-  }
-
   private HashMap<String, LLVMValueRef> getCurrentSymTab() {
     return symtabStack.get(symtabStack.size() - 1);
   }
