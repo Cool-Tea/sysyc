@@ -143,8 +143,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
         if (paramSize > 0) {
           throw new RuntimeException("Mismatched param type");
         } else {
-          PointerPointer<LLVMValueRef> args = new PointerPointer<>();
-          return LLVMBuildCall2(builder, retType, func, args, 0, retName);
+          return LLVMBuildCall2(builder, retType, func, null, 0, retName);
         }
       }
 
@@ -206,12 +205,13 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     LLVMTypeRef retType = ctx.VOID() != null ? voidType : i32Type;
     int paramSize = 0;
     List<SysYParser.FuncParamContext> funcParams = null;
+    PointerPointer<LLVMTypeRef> paramTypes = null;
     if (ctx.funcParams() != null) {
       funcParams = ctx.funcParams().funcParam();
       paramSize = funcParams.size();
+      paramTypes = new PointerPointer<>(paramSize);
     }
 
-    PointerPointer<LLVMTypeRef> paramTypes = new PointerPointer<>(paramSize);
     for (int i = 0; i < paramSize; i++) {
       // TODO: support array
       paramTypes.put(i, i32Type);
