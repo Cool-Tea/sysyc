@@ -31,8 +31,6 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
   private LLVMTypeRef i32Type = LLVMInt32Type();
   private LLVMTypeRef voidType = LLVMVoidType();
 
-  private LLVMTypeRef funcRetType = null;
-
   public SysYCodeGenerator() {
     symtabStack.add(new HashMap<>()); // global symtab
   }
@@ -199,7 +197,6 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
 
   @Override
   public LLVMValueRef visitFuncDef(SysYParser.FuncDefContext ctx) {
-    funcRetType = null;
     LLVMTypeRef retType = ctx.VOID() != null ? voidType : i32Type;
     int paramSize = 0;
     List<SysYParser.FuncParamContext> funcParams = null;
@@ -230,7 +227,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     LLVMPositionBuilderAtEnd(builder, entry);
 
     visit(ctx.block()); // ret shall be built in block
-    if (funcRetType == null) {
+    if (LLVMGetBasicBlockTerminator(LLVMGetInsertBlock(builder)) == null) {
       if (retType == voidType) {
         LLVMBuildRetVoid(builder);
       } else {
@@ -368,7 +365,6 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       return null;
     } else if (ctx.RETURN() != null) {
       if (ctx.expr() != null) {
-        funcRetType = i32Type;
         LLVMValueRef retV = visit(ctx.expr());
         if (isPointer(retV)) {
           retV = LLVMBuildLoad2(builder, i32Type, retV, "rettmp");
@@ -376,7 +372,6 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
         LLVMBuildRet(builder, retV);
         return null;
       } else {
-        funcRetType = voidType;
         LLVMBuildRetVoid(builder);
         return null;
       }
