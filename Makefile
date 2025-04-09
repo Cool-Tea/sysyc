@@ -33,7 +33,7 @@ antlr: $(LFILE) $(PFILE)
 $(OUT_DIR)/%.out: $(TEST_DIR)/%.sy $(TEST_DIR)/%.out
 	@mkdir -p $(dir $@)
 	@echo "TESTING $<"
-	@java -classpath ./classes:$(JARPATH) Main $< $(word 2, @^) > $@ 2>&1 ; true
+	@java -classpath ./classes:$(JARPATH) Main $< $@ > $@ 2>&1 ; true
 	@$(WORK_DIR)/script/compare.sh $@ $(word 2, $^)
 
 test: compile $(OUTFILES)
