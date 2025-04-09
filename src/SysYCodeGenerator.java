@@ -43,6 +43,10 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     return symtabStack.size() == 1;
   }
 
+  private boolean isGlobalVariable(LLVMValueRef value) {
+    return LLVMGetValueKind(value) == LLVMGlobalVariableValueKind;
+  }
+
   private void pushSymTab() {
     symtabStack.add(new HashMap<>());
   }
@@ -71,7 +75,8 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
 
   @Override
   public LLVMValueRef visitLval(SysYParser.LvalContext ctx) {
-    LLVMValueRef v = getSymbol(ctx.IDENT().getText());
+    String name = ctx.IDENT().getText();
+    LLVMValueRef v = getSymbol(name);
     if (v == null) {
       throw new RuntimeException(String.format("Cannot find variable %s", ctx.IDENT()));
     }
@@ -105,8 +110,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     if (ctx.L_PAREN() != null) {
       return visit(ctx.expr(0));
     } else if (ctx.lval() != null) {
-      LLVMValueRef v = LLVMBuildLoad2(builder, i32Type, visit(ctx.lval()), "tmp");
-      return v;
+      return visit(ctx.lval());
     } else if (ctx.number() != null) {
       return visit(ctx.number());
     } else if (ctx.IDENT() != null) {
@@ -134,12 +138,19 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       PointerPointer<LLVMValueRef> args = new PointerPointer<>(paramSize);
       for (int i = 0; i < paramSize; i++) {
         var funcArg = funcArgs.get(i);
-        args.put(i, visit(funcArg));
+        LLVMValueRef arg = visit(funcArg);
+        if (isGlobalVariable(arg)) {
+          arg = LLVMBuildLoad2(builder, i32Type, arg, "argtmp");
+        }
+        args.put(i, arg);
       }
 
       return LLVMBuildCall2(builder, LLVMTypeOf(func), func, args, paramSize, "calltmp");
     } else if (ctx.expr().size() == 1) {
       LLVMValueRef v = visit(ctx.expr(0));
+      if (isGlobalVariable(v)) {
+        v = LLVMBuildLoad2(builder, i32Type, v, "tmp");
+      }
       if (ctx.PLUS() != null) {
         return v;
       } else if (ctx.MINUS() != null) {
@@ -149,7 +160,13 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       }
     } else {
       LLVMValueRef lhs = visit(ctx.expr(0));
+      if (isGlobalVariable(lhs)) {
+        lhs = LLVMBuildLoad2(builder, i32Type, lhs, "tmp");
+      }
       LLVMValueRef rhs = visit(ctx.expr(1));
+      if (isGlobalVariable(rhs)) {
+        rhs = LLVMBuildLoad2(builder, i32Type, rhs, "tmp");
+      }
       if (ctx.MUL() != null) {
         return LLVMBuildMul(builder, lhs, rhs, "multmp");
       } else if (ctx.DIV() != null) {
