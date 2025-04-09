@@ -323,6 +323,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       LLVMBasicBlockRef end = LLVMAppendBasicBlock(func, "while.end");
 
       whileStack.add(new WhileFrame(cond, body, end));
+      LLVMBuildBr(builder, cond);
 
       LLVMPositionBuilderAtEnd(builder, cond);
       LLVMValueRef res = visit(ctx.cond());
