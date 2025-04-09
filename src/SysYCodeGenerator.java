@@ -368,6 +368,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       return null;
     } else if (ctx.RETURN() != null) {
       if (ctx.expr() != null) {
+        funcRetType = i32Type;
         LLVMValueRef retV = visit(ctx.expr());
         if (isPointer(retV)) {
           retV = LLVMBuildLoad2(builder, i32Type, retV, "rettmp");
@@ -375,6 +376,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
         LLVMBuildRet(builder, retV);
         return null;
       } else {
+        funcRetType = voidType;
         LLVMBuildRetVoid(builder);
         return null;
       }
