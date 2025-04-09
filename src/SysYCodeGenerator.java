@@ -440,25 +440,28 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
 
     LLVMValueRef lhs = visit(ctx.cond(0));
     LLVMValueRef rhs = visit(ctx.cond(1));
+    LLVMValueRef res = null;
 
     if (ctx.LT() != null) {
-      return LLVMBuildICmp(builder, LLVMIntSLT, lhs, rhs, "lttmp");
+      res = LLVMBuildICmp(builder, LLVMIntSLT, lhs, rhs, "lttmp");
     } else if (ctx.GT() != null) {
-      return LLVMBuildICmp(builder, LLVMIntSGT, lhs, rhs, "gttmp");
+      res = LLVMBuildICmp(builder, LLVMIntSGT, lhs, rhs, "gttmp");
     } else if (ctx.LE() != null) {
-      return LLVMBuildICmp(builder, LLVMIntSLE, lhs, rhs, "letmp");
+      res = LLVMBuildICmp(builder, LLVMIntSLE, lhs, rhs, "letmp");
     } else if (ctx.GE() != null) {
-      return LLVMBuildICmp(builder, LLVMIntSGE, lhs, rhs, "getmp");
+      res = LLVMBuildICmp(builder, LLVMIntSGE, lhs, rhs, "getmp");
     } else if (ctx.EQ() != null) {
-      return LLVMBuildICmp(builder, LLVMIntEQ, lhs, rhs, "eqtmp");
+      res = LLVMBuildICmp(builder, LLVMIntEQ, lhs, rhs, "eqtmp");
     } else if (ctx.NEQ() != null) {
-      return LLVMBuildICmp(builder, LLVMIntNE, lhs, rhs, "netmp");
+      res = LLVMBuildICmp(builder, LLVMIntNE, lhs, rhs, "netmp");
     } else if (ctx.AND() != null) {
-      return LLVMBuildAnd(builder, lhs, rhs, "andtmp");
+      res = LLVMBuildAnd(builder, lhs, rhs, "andtmp");
     } else if (ctx.OR() != null) {
-      return LLVMBuildOr(builder, lhs, rhs, "ortmp");
+      res = LLVMBuildOr(builder, lhs, rhs, "ortmp");
+    } else {
+      throw new RuntimeException("Should not reach here!");
     }
-
-    throw new RuntimeException("Should not reach here!");
+    res = LLVMBuildZExt(builder, res, i32Type, "condtmp");
+    return res;
   }
 }
