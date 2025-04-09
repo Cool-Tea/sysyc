@@ -75,8 +75,8 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
   public LLVMValueRef visit(ParseTree tree) {
     LLVMValueRef ret = super.visit(tree);
     LLVMDumpModule(mod);
-    BytePointer err = new BytePointer();
-    LLVMPrintModuleToFile(mod, output, err);
+    // BytePointer err = new BytePointer();
+    // LLVMPrintModuleToFile(mod, output, err);
     return ret;
   }
 
