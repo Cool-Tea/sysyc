@@ -134,16 +134,17 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       if (func == null) {
         throw new RuntimeException(String.format("Cannot find function %s", ctx.IDENT()));
       }
+      LLVMTypeRef funcType = LLVMGetElementType(LLVMTypeOf(func));
+      LLVMTypeRef retType = LLVMGetReturnType(funcType);
 
       int paramSize = LLVMCountParams(func);
-      LLVMTypeRef retType = LLVMGetReturnType(LLVMGetElementType(LLVMTypeOf(func)));
       String retName = LLVMGetTypeKind(retType) == LLVMVoidTypeKind ? "" : "calltmp";
 
       if (ctx.funcArgs() == null) {
         if (paramSize > 0) {
           throw new RuntimeException("Mismatched param type");
         } else {
-          return LLVMBuildCall2(builder, retType, func, null, 0, retName);
+          return LLVMBuildCall2(builder, funcType, func, null, 0, retName);
         }
       }
 
@@ -162,7 +163,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
         args.put(i, arg);
       }
 
-      return LLVMBuildCall2(builder, retType, func, args, paramSize, retName);
+      return LLVMBuildCall2(builder, funcType, func, args, paramSize, retName);
     } else if (ctx.expr().size() == 1) {
       LLVMValueRef v = visit(ctx.expr(0));
       if (isPointer(v)) {
