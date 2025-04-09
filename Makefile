@@ -42,10 +42,10 @@ test: compile $(OUTFILES)
 	@$(call git_commit, "test")
 
 $(OUT_DIR)/%.std: $(TEST_DIR)/%.sy
+	@mkdir -p $(dir $@)
 	@clang -xc $< -o $@
 
 $(OUT_DIR)/%.cus: $(TEST_DIR)/%.sy $(OUT_DIR)/%.std
-	@mkdir -p $(dir $@)
 	@java -classpath ./classes:$(JARPATH) Main $< $(subst .cus,.out, $@) ; true
 	@llc $(subst .cus,.out, $@) -o $(subst .cus,.s, $@)
 	@clang $(subst .cus,.s, $@) -o $@
