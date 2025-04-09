@@ -46,9 +46,9 @@ $(OUT_DIR)/%.std: $(TEST_DIR)/%.sy
 
 $(OUT_DIR)/%.cus: $(TEST_DIR)/%.sy $(OUT_DIR)/%.std
 	@mkdir -p $(dir $@)
-	@java -classpath ./classes:$(JARPATH) Main $< $(subst .sy,.out, $<) ; true
-	@llc $(subst .sy,.out, $<) -o $(subst .sy,.s, $<)
-	@clang $(subst .sy,.s, $<) -o $@
+	@java -classpath ./classes:$(JARPATH) Main $< $(subst .cus,.out, $@) ; true
+	@llc $(subst .cus,.out, $@) -o $(subst .cus,.s, $@)
+	@clang $(subst .cus,.s, $@) -o $@
 	@$(WORK_DIR)/script/check.sh $@ $(word 2, $^)
 
 test-ir: compile $(EXECS)
