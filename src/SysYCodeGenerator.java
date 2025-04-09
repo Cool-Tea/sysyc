@@ -378,7 +378,11 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
   @Override
   public LLVMValueRef visitCond(SysYParser.CondContext ctx) {
     if (ctx.expr() != null) {
-      return visit(ctx.expr());
+      LLVMValueRef v = visit(ctx.expr());
+      if (isPointer(v)) {
+        v = LLVMBuildLoad2(builder, i32Type, v, "tmp");
+      }
+      return v;
     }
 
     LLVMValueRef func = LLVMGetBasicBlockParent(LLVMGetInsertBlock(builder));
