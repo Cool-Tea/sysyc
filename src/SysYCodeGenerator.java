@@ -144,7 +144,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
           throw new RuntimeException("Mismatched param type");
         } else {
           PointerPointer<LLVMValueRef> args = new PointerPointer<>();
-          return LLVMBuildCall2(builder, LLVMTypeOf(func), func, args, 0, retName);
+          return LLVMBuildCall2(builder, retType, func, args, 0, retName);
         }
       }
 
@@ -163,7 +163,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
         args.put(i, arg);
       }
 
-      return LLVMBuildCall2(builder, LLVMTypeOf(func), func, args, paramSize, retName);
+      return LLVMBuildCall2(builder, retType, func, args, paramSize, retName);
     } else if (ctx.expr().size() == 1) {
       LLVMValueRef v = visit(ctx.expr(0));
       if (isPointer(v)) {
