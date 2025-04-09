@@ -415,17 +415,20 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       LLVMBasicBlockRef rhsB = LLVMAppendBasicBlock(func, "or.false");
       LLVMBasicBlockRef merge = LLVMAppendBasicBlock(func, "or.merge");
 
-      visit(ctx.cond(0));
+      LLVMValueRef lhs = visit(ctx.cond(0));
+      LLVMValueRef cmp = LLVMBuildICmp(builder, LLVMIntNE, lhs, LLVMConstInt(i32Type, 0, 0), "tmp");
+      LLVMBuildCondBr(builder, cmp, merge, rhsB);
       lhsB = LLVMGetInsertBlock(builder);
 
       LLVMPositionBuilderAtEnd(builder, rhsB);
       LLVMValueRef rhs = visit(ctx.cond(1));
+      LLVMBuildBr(builder, merge);
       rhsB = LLVMGetInsertBlock(builder);
 
       LLVMPositionBuilderAtEnd(builder, merge);
       LLVMValueRef phi = LLVMBuildPhi(builder, i32Type, "ortmp");
       PointerPointer<LLVMValueRef> phiVs = new PointerPointer<>(2);
-      phiVs.put(0, LLVMConstInt(i32Type, 1, 0));
+      phiVs.put(0, lhs);
       phiVs.put(1, rhs);
       PointerPointer<LLVMBasicBlockRef> phiBs = new PointerPointer<>(2);
       phiBs.put(0, lhsB);
@@ -440,17 +443,20 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       LLVMBasicBlockRef rhsB = LLVMAppendBasicBlock(func, "and.true");
       LLVMBasicBlockRef merge = LLVMAppendBasicBlock(func, "and.merge");
 
-      visit(ctx.cond(0));
+      LLVMValueRef lhs = visit(ctx.cond(0));
+      LLVMValueRef cmp = LLVMBuildICmp(builder, LLVMIntNE, lhs, LLVMConstInt(i32Type, 0, 0), "tmp");
+      LLVMBuildCondBr(builder, cmp, rhsB, merge);
       lhsB = LLVMGetInsertBlock(builder);
 
       LLVMPositionBuilderAtEnd(builder, rhsB);
       LLVMValueRef rhs = visit(ctx.cond(1));
+      LLVMBuildBr(builder, merge);
       rhsB = LLVMGetInsertBlock(builder);
 
       LLVMPositionBuilderAtEnd(builder, merge);
       LLVMValueRef phi = LLVMBuildPhi(builder, i32Type, "andtmp");
       PointerPointer<LLVMValueRef> phiVs = new PointerPointer<>(2);
-      phiVs.put(0, LLVMConstInt(i32Type, 0, 0));
+      phiVs.put(0, lhs);
       phiVs.put(1, rhs);
       PointerPointer<LLVMBasicBlockRef> phiBs = new PointerPointer<>(2);
       phiBs.put(0, lhsB);
