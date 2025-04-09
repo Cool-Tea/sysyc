@@ -18,6 +18,8 @@ OUT_DIR   = $(WORK_DIR)/out
 part 	   := code-gen
 TESTFILES = $(subst $(TEST_DIR)/,,$(shell find $(TEST_DIR)/$(part) -name "*.sy"))
 OUTFILES  = $(addprefix $(OUT_DIR)/, $(subst .sy,.out, $(TESTFILES)))
+EXECS     = $(addprefix $(OUT_DIR)/, $(subst .sy,.custom, $(TESTFILES)))
+STDEXECS  = $(addprefix $(OUT_DIR)/, $(subst .sy,.std, $(TESTFILES)))
 
 compile: clean antlr
 	@$(call git_commit,"make")
@@ -38,6 +40,18 @@ $(OUT_DIR)/%.out: $(TEST_DIR)/%.sy $(TEST_DIR)/%.out
 
 test: compile $(OUTFILES)
 	@$(call git_commit, "test")
+
+$(OUT_DIR)/%.custom: $(TEST_DIR)/%.sy
+	@mkdir -p $(dir $@)
+	@java -classpath ./classes:$(JARPATH) Main $< $@ ; true
+	@llc $< -o $(OUT_DIR)/%.s
+	@clang $(OUT_DIR)/%.s -o $@
+
+$(OUT_DIR)/%.std: $(TEST_DIR)/%.sy $(OUT_DIR)/%.custom
+	@clang -xc $< -o $@
+	@$(WORK_DIR)/script/check.sh $(word 2, $^) $@
+
+test-ir: compile $(STDEXECS)
 
 clean:
 	@rm -f src/*.tokens
