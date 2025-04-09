@@ -43,9 +43,9 @@ test: compile $(OUTFILES)
 
 $(OUT_DIR)/%.custom: $(TEST_DIR)/%.sy
 	@mkdir -p $(dir $@)
-	@java -classpath ./classes:$(JARPATH) Main $< $@ ; true
-	@llc $< -o $(OUT_DIR)/%.s
-	@clang $(OUT_DIR)/%.s -o $@
+	@java -classpath ./classes:$(JARPATH) Main $< $(subst .sy,.out, $<) ; true
+	@llc $(subst .sy,.out, $<) -o $(subst .sy,.s, $<)
+	@clang $(subst .sy,.s, $<) -o $@
 
 $(OUT_DIR)/%.std: $(TEST_DIR)/%.sy $(OUT_DIR)/%.custom
 	@clang -xc $< -o $@
