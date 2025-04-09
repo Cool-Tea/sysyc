@@ -130,13 +130,13 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     } else if (ctx.number() != null) {
       return visit(ctx.number());
     } else if (ctx.IDENT() != null) {
-      LLVMValueRef func = LLVMGetNamedFunction(mod, ctx.IDENT().getText());
+      LLVMValueRef func = getSymbol(ctx.IDENT().getText());
       if (func == null) {
         throw new RuntimeException(String.format("Cannot find function %s", ctx.IDENT()));
       }
 
       int paramSize = LLVMCountParams(func);
-      LLVMTypeRef retType = LLVMGetReturnType(LLVMTypeOf(func));
+      LLVMTypeRef retType = LLVMGetReturnType(LLVMGetElementType(LLVMTypeOf(func)));
       String retName = LLVMGetTypeKind(retType) == LLVMVoidTypeKind ? "" : "calltmp";
 
       if (ctx.funcArgs() == null) {
@@ -220,6 +220,8 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     String funcName = ctx.IDENT().getText();
     LLVMTypeRef funcType = LLVMFunctionType(retType, paramTypes, paramSize, 0);
     LLVMValueRef func = LLVMAddFunction(mod, funcName, funcType);
+    getCurrentSymTab().put(funcName, func);
+
     pushSymTab();
     var symtab = getCurrentSymTab();
     for (int i = 0; i < paramSize; i++) {
@@ -244,8 +246,6 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     LLVMVerifyFunction(func, 0);
 
     popSymTab();
-    getCurrentSymTab().put(ctx.IDENT().getText(), func);
-
     return func;
   }
 
