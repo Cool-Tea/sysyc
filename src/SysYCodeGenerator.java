@@ -278,7 +278,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
   public LLVMValueRef visitStmt(SysYParser.StmtContext ctx) {
     if (ctx.lval() != null) {
       String name = ctx.lval().IDENT().getText();
-      LLVMValueRef lval = getCurrentSymTab().get(name);
+      LLVMValueRef lval = getSymbol(name);
       if (lval == null) {
         throw new RuntimeException(String.format("Cannot fint variable %s", name));
       }
