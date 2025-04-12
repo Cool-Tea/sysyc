@@ -115,10 +115,10 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       long lv = Long.valueOf(value.substring(2), 16);
       v = (int) lv;
     } else if (isOctal(value)) {
-      long lv = Integer.valueOf(value.substring(1), 8);
+      long lv = Long.valueOf(value.substring(1), 8);
       v = (int) lv;
     } else {
-      long lv = Integer.valueOf(value);
+      long lv = Long.valueOf(value);
       v = (int) lv;
     }
     return LLVMConstInt(i32Type, v, 0);
