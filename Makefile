@@ -32,25 +32,25 @@ run: compile
 antlr: $(LFILE) $(PFILE) 
 	@$(ANTLR) $(PFILE) $(LFILE)
 
-$(OUT_DIR)/%.out: compile $(TEST_DIR)/%.sy $(TEST_DIR)/%.out
+$(OUT_DIR)/%.out: $(TEST_DIR)/%.sy $(TEST_DIR)/%.out
 	@mkdir -p $(dir $@)
 	@echo "TESTING $<"
 	@java -classpath ./classes:$(JARPATH) Main $< $@ > $@ 2>&1 ; true
 	@$(WORK_DIR)/script/compare.sh $@ $(word 2, $^)
 
-test: $(OUTFILES)
+test: compile $(OUTFILES)
 	@$(call git_commit, "test")
 
 $(OUT_DIR)/%.std: $(TEST_DIR)/%.sy
 	@mkdir -p $(dir $@)
 	@clang -xc $< -o $@
 
-$(OUT_DIR)/%.cus: compile $(TEST_DIR)/%.sy
+$(OUT_DIR)/%.cus: $(TEST_DIR)/%.sy
 	@mkdir -p $(dir $@)
 	@java -classpath ./classes:$(JARPATH) Main $< $(subst .cus,.out, $@) ; true
 	@clang $(subst .cus,.out, $@) -o $@
 
-test-ir: $(EXECS) $(STDEXECS)
+test-ir: compile $(EXECS) $(STDEXECS)
 	@for t in $(subst .sy,, $(addprefix $(TEST_DIR)/, $(TESTFILES))); do $(WORK_DIR)/script/check.sh $t.cus $t.std; done
 
 clean:
