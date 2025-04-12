@@ -51,7 +51,7 @@ $(OUT_DIR)/%.cus: $(TEST_DIR)/%.sy
 	@clang -xir $(subst .cus,.out, $@) -o $@
 
 test-ir: compile $(EXECS) $(STDEXECS)
-	@for t in $(subst .sy,, $(addprefix $(TEST_DIR)/, $(TESTFILES))); do $(WORK_DIR)/script/check.sh $t; done
+	@for t in $(subst .sy,, $(addprefix $(TEST_DIR)/, $(TESTFILES))); do $(WORK_DIR)/script/check.sh $$t.cus $$t.std; done
 
 clean:
 	@rm -f src/*.tokens
