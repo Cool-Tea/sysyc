@@ -48,7 +48,7 @@ $(OUT_DIR)/%.std: $(TEST_DIR)/%.sy
 $(OUT_DIR)/%.cus: $(TEST_DIR)/%.sy
 	@mkdir -p $(dir $@)
 	@java -classpath ./classes:$(JARPATH) Main $< $(subst .cus,.out, $@) ; true
-	@clang -xir $(subst .cus,.out, $@) -o $@
+	@clang -xir $(subst .cus,.out, $@) -Wno-override-module -o $@
 
 test-ir: compile $(EXECS) $(STDEXECS)
 	@for t in $(subst .cus,,$(EXECS)); do $(WORK_DIR)/script/check.sh $$t.cus $$t.std; done
