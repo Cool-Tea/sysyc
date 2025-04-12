@@ -299,6 +299,8 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
           initV = LLVMBuildLoad2(builder, i32Type, initV, "tmp");
         }
         LLVMBuildStore(builder, initV, variable);
+      } else {
+        LLVMBuildStore(builder, LLVMConstInt(i32Type, 0, 0), variable);
       }
     }
     getCurrentSymTab().put(ctx.IDENT().getText(), variable);
