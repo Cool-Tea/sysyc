@@ -48,7 +48,7 @@ $(OUT_DIR)/%.std: $(TEST_DIR)/%.sy
 $(OUT_DIR)/%.cus: $(TEST_DIR)/%.sy
 	@mkdir -p $(dir $@)
 	@java -classpath ./classes:$(JARPATH) Main $< $(subst .cus,.out, $@) ; true
-	@clang $(subst .cus,.out, $@) -o $@
+	@clang -xll $(subst .cus,.out, $@) -o $@
 
 test-ir: compile $(EXECS) $(STDEXECS)
 	@for t in $(subst .sy,, $(addprefix $(TEST_DIR)/, $(TESTFILES))); do $(WORK_DIR)/script/check.sh $t.cus $t.std; done
