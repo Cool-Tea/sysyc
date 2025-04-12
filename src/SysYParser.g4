@@ -56,8 +56,7 @@ expr:
 	| expr (PLUS | MINUS) expr;
 
 cond:
-	L_PAREN cond R_PAREN
-	| expr
+	expr
 	| cond (LT | GT | LE | GE) cond
 	| cond (EQ | NEQ) cond
 	| cond AND cond
