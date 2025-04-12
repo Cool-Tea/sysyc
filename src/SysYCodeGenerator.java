@@ -420,6 +420,11 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       return v;
     }
 
+    if (ctx.L_PAREN() != null) {
+      LLVMValueRef v = visit(ctx.cond(0));
+      return v;
+    }
+
     LLVMValueRef func = LLVMGetBasicBlockParent(LLVMGetInsertBlock(builder));
 
     if (ctx.OR() != null) {
