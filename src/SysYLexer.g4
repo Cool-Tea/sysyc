@@ -72,7 +72,7 @@ IDENT: NON_DIGIT [_0-9a-zA-Z]*; //以下划线或字母开头，仅包含下划�
 
 fragment ZERO: '0';
 
-fragment DECIMAL: [1-9] [0-9]* | ZERO;
+fragment DECIMAL: '-'? [1-9] [0-9]* | ZERO;
 
 fragment OCTAL: ZERO [0-7]+;
 
