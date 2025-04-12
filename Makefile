@@ -46,6 +46,7 @@ $(OUT_DIR)/%.std: $(TEST_DIR)/%.sy
 	@clang -xc $< -o $@
 
 $(OUT_DIR)/%.cus: compile $(TEST_DIR)/%.sy
+	@mkdir -p $(dir $@)
 	@java -classpath ./classes:$(JARPATH) Main $< $(subst .cus,.out, $@) ; true
 	@clang $(subst .cus,.out, $@) -o $@
 
