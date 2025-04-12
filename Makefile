@@ -23,6 +23,7 @@ STDEXECS  = $(addprefix $(OUT_DIR)/, $(subst .sy,.std, $(TESTFILES)))
 
 compile: clean antlr
 	@$(call git_commit,"make")
+	@echo 'Compiling ...'
 	@mkdir -p classes
 	@$(JAVAC) $(JAVAFILE) -cp $(JARPATH) -d classes
 
