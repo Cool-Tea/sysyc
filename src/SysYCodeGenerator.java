@@ -107,22 +107,19 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     return number.startsWith("0") && number.length() > 1;
   }
 
-  private static final boolean isIntMin(String number) {
-    return number.equals("2147483648");
-  }
-
   @Override
   public LLVMValueRef visitNumber(SysYParser.NumberContext ctx) {
     String value = ctx.getText();
     int v = 0;
-    if (isIntMin(value)) {
-      v = Integer.MIN_VALUE;
-    } else if (isHexadecimal(value)) {
-      v = Integer.valueOf(value.substring(2), 16);
+    if (isHexadecimal(value)) {
+      long lv = Long.valueOf(value.substring(2), 16);
+      v = (int) lv;
     } else if (isOctal(value)) {
-      v = Integer.valueOf(value.substring(1), 8);
+      long lv = Integer.valueOf(value.substring(1), 8);
+      v = (int) lv;
     } else {
-      v = Integer.valueOf(value);
+      long lv = Integer.valueOf(value);
+      v = (int) lv;
     }
     return LLVMConstInt(i32Type, v, 0);
   }
