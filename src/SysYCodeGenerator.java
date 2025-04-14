@@ -177,7 +177,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       } else if (ctx.MINUS() != null) {
         return LLVMBuildNeg(builder, v, "negtmp");
       } else if (ctx.NOT() != null) {
-        return LLVMBuildNot(builder, v, "nottmp");
+        return LLVMBuildXor(builder, v, LLVMConstInt(i32Type, 1, 0), "lnottmp");
       }
     } else {
       LLVMValueRef lhs = visit(ctx.expr(0));
