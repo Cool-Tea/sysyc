@@ -28,6 +28,7 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
 
   private ArrayList<WhileFrame> whileStack = new ArrayList<>();
 
+  private LLVMTypeRef i1Type = LLVMInt1Type();
   private LLVMTypeRef i32Type = LLVMInt32Type();
   private LLVMTypeRef voidType = LLVMVoidType();
 
@@ -177,7 +178,9 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       } else if (ctx.MINUS() != null) {
         return LLVMBuildNeg(builder, v, "negtmp");
       } else if (ctx.NOT() != null) {
-        return LLVMBuildXor(builder, v, LLVMConstInt(i32Type, 1, 0), "lnottmp");
+        LLVMValueRef cmp = LLVMBuildICmp(builder, LLVMIntNE, v, LLVMConstInt(i32Type, 0, 0), "tmp");
+        cmp = LLVMBuildXor(builder, cmp, LLVMConstInt(i1Type, 1, 0), "tmp");
+        return LLVMBuildZExt(builder, cmp, i32Type, "lnottmp");
       }
     } else {
       LLVMValueRef lhs = visit(ctx.expr(0));
