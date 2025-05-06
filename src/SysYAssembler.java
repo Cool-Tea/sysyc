@@ -10,7 +10,7 @@ import java.nio.file.StandardOpenOption;
 
 public class SysYAssembler {
   private LLVMModuleRef mod;
-  private StringBuilder asmBuffer;
+  private StringBuilder asmBuffer = new StringBuilder();
   private SysYRegisterAllocator allocator;
 
   public SysYAssembler(LLVMModuleRef mod) {
