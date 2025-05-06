@@ -82,7 +82,7 @@ public class SysYAssembler {
 
   private String assembleFunction(LLVMValueRef func) {
     StringBuilder sb = new StringBuilder();
-    String name = LLVMGetValueName(func).toString();
+    String name = LLVMGetValueName(func).getString();
     sb.append(String.format("  .text\n  .globl %s\n%s:\n%s", name, name,
         opN("addi", "sp", "sp", String.valueOf(allocator.getStackSize()))));
 
