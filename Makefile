@@ -7,8 +7,8 @@ JAVA 			 = java
 
 PFILE      = $(shell find . -name "SysYParser.g4")
 LFILE      = $(shell find . -name "SysYLexer.g4")
-JAVAFILE   = $(shell find . -name "*.java")
-JARFILE    = $(shell find . -name "*.jar")
+JAVAFILE   = $(shell find src -name "*.java")
+JARFILE    = $(shell find lib -name "*.jar")
 ANTLRPATH  = /usr/share/java/antlr-complete.jar
 JARPATH 	 = $(shell echo $(JARFILE) | tr ' ' ':'):$(ANTLRPATH)
 
@@ -20,6 +20,7 @@ TESTFILES = $(sort $(subst $(TEST_DIR)/,, $(shell find $(TEST_DIR)/$(part) -name
 OUTFILES  = $(addprefix $(OUT_DIR)/, $(subst .sy,.out, $(TESTFILES)))
 EXECS     = $(addprefix $(OUT_DIR)/, $(subst .sy,.cus, $(TESTFILES)))
 STDEXECS  = $(addprefix $(OUT_DIR)/, $(subst .sy,.std, $(TESTFILES)))
+ASMFILES  = $(addprefix $(OUT_DIR)/, $(subst .sy,.s,   $(TESTFILES)))
 
 compile: clean antlr
 	@$(call git_commit,"make")
@@ -54,6 +55,13 @@ $(OUT_DIR)/%.cus: $(TEST_DIR)/%.sy
 test-ir: compile $(EXECS) $(STDEXECS)
 	@for t in $(subst .cus,,$(EXECS)); do $(WORK_DIR)/script/check.sh $$t.cus $$t.std; done
 
+$(OUT_DIR)/%.s: $(TEST_DIR)/%.sy $(TEST_DIR)/%.out
+	@mkdir -p $(dir $@)
+	@java -classpath ./classes:$(JARPATH) Main $< $@ ; true
+	@$(WORK_DIR)/script/compare.sh $@ $(word 2, $^)
+
+test-asm: compile $(ASMFILES)
+
 clean:
 	@rm -f src/*.tokens
 	@rm -f src/*.interp
@@ -67,4 +75,4 @@ submit: clean
 	@git gc
 	@bash submit.sh
 
-.PHONY: compile antlr test test-ir run clean submit
+.PHONY: compile antlr test test-ir test-asm run clean submit
