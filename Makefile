@@ -58,7 +58,7 @@ test-ir: compile $(EXECS) $(STDEXECS)
 $(OUT_DIR)/%.ret: $(OUT_DIR)/%.out $(TEST_DIR)/%.ret
 	@mkdir -p $(dir $@)
 	@echo "TESTING $<"
-	@java -jar $(WORK_DIR)/script/rars.jar $< ; echo $? > $@
+	@java -jar $(WORK_DIR)/script/rars.jar $< ; echo $$? > $@
 	@$(WORK_DIR)/script/compare.sh $@ $(word 2, $^)
 
 test-asm: compile $(ASMFILES)
