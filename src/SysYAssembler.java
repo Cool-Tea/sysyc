@@ -57,7 +57,7 @@ public class SysYAssembler {
         } else {
           sb.append(opN("mv", "a0", allocator.getRegister(ret)));
         }
-        sb.append(opN("subi", "sp", "sp", String.valueOf(allocator.getStackSize())));
+        sb.append(opN("addi", "sp", "sp", String.valueOf(-allocator.getStackSize())));
         sb.append(opN("li", "a7", "93"));
         sb.append("  ecall\n");
         break;
