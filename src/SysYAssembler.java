@@ -29,7 +29,7 @@ public class SysYAssembler {
   }
 
   private String assembleGlobal(LLVMValueRef globl) {
-    String name = LLVMGetValueName(globl).toString();
+    String name = LLVMGetValueName(globl).getString();
     long init = LLVMConstIntGetSExtValue(LLVMGetInitializer(globl));
     return String.format("  .data\n%s:\n  .word %ld\n", name, init);
   }
@@ -70,7 +70,7 @@ public class SysYAssembler {
 
   private String assembleBlock(LLVMBasicBlockRef block) {
     StringBuilder sb = new StringBuilder();
-    String name = LLVMGetBasicBlockName(block).toString();
+    String name = LLVMGetBasicBlockName(block).getString();
     sb.append(String.format("%s:\n", name));
 
     for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = LLVMGetNextInstruction(inst)) {
