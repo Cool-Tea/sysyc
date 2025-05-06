@@ -28,7 +28,7 @@ compile: clean antlr
 	@$(JAVAC) $(JAVAFILE) -cp $(JARPATH) -d classes
 
 run: compile
-	@java -classpath ./classes:$(JARPATH) Main $(FILEPATH)
+	@java -classpath ./classes:$(JARPATH) Main $(FILEPATH) $(OUTPATH)
 
 antlr: $(LFILE) $(PFILE) 
 	@$(ANTLR) $(PFILE) $(LFILE)
