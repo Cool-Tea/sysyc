@@ -44,6 +44,9 @@ public class Main {
     SysYCodeGenerator generator = new SysYCodeGenerator();
     generator.visit(parseTree);
     // generator.printModule();
-    generator.save(args[1]);
+
+    SysYAssembler assembler = new SysYAssembler(generator.getModule());
+    assembler.assemble();
+    assembler.save(args[1]);
   }
 }

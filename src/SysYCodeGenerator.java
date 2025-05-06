@@ -85,6 +85,10 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
     LLVMDumpModule(mod);
   }
 
+  public LLVMModuleRef getModule() {
+    return mod;
+  }
+
   public void save(String path) {
     BytePointer err = new BytePointer();
     LLVMPrintModuleToFile(mod, path, err);
