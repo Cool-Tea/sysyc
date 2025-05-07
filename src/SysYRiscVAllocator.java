@@ -163,7 +163,7 @@ public class SysYRiscVAllocator {
   }
 
   private static int align16(int num) {
-    return (num - 1) / 16 + 1;
+    return ((num - 1) / 16 + 1) * 16;
   }
 
   private void setVarStack() {
