@@ -163,7 +163,7 @@ public class SysYRiscVAllocator {
   }
 
   private static int align16(int num) {
-    return ((num - 1) / 16 + 1) * 16;
+    return num % 16 == 0 ? num : (num / 16 + 1) * 16;
   }
 
   private void setVarStack() {
@@ -179,7 +179,7 @@ public class SysYRiscVAllocator {
     for (LLVMBasicBlockRef block = LLVMGetFirstBasicBlock(func); block != null; block = LLVMGetNextBasicBlock(block)) {
       for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = LLVMGetNextInstruction(inst)) {
         line++;
-        if (LLVMGetValueName(inst) != null) {
+        if (!LLVMGetValueName(inst).getString().isEmpty()) {
           boolean isAlloca = LLVMGetInstructionOpcode(inst) == LLVMAlloca;
           Variable seg = new Variable(line, LLVMGetValueName(inst).getString(), isAlloca);
           vars.put(seg.name, seg);
