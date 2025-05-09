@@ -20,7 +20,6 @@ TESTFILES = $(sort $(subst $(TEST_DIR)/,, $(shell find $(TEST_DIR)/$(part) -name
 OUTFILES  = $(addprefix $(OUT_DIR)/, $(subst .sy,.out, $(TESTFILES)))
 EXECS     = $(addprefix $(OUT_DIR)/, $(subst .sy,.cus, $(TESTFILES)))
 STDEXECS  = $(addprefix $(OUT_DIR)/, $(subst .sy,.std, $(TESTFILES)))
-ASMFILES  = $(addprefix $(OUT_DIR)/, $(subst .sy,.ret, $(TESTFILES)))
 
 compile: clean antlr
 	@$(call git_commit,"make")
@@ -55,13 +54,8 @@ $(OUT_DIR)/%.cus: $(TEST_DIR)/%.sy
 test-ir: compile $(EXECS) $(STDEXECS)
 	@for t in $(subst .cus,,$(EXECS)); do $(WORK_DIR)/script/check.sh $$t.cus $$t.std; done
 
-$(OUT_DIR)/%.ret: $(OUT_DIR)/%.out $(TEST_DIR)/%.ret
-	@mkdir -p $(dir $@)
-	@echo "TESTING $<"
-	@java -jar $(WORK_DIR)/script/rars.jar $< ; echo $$? > $@
-	@$(WORK_DIR)/script/compare.sh $@ $(word 2, $^)
-
-test-asm: compile $(ASMFILES)
+test-asm: compile $(OUTFILES)
+	@for t in $(subst .cus,,$(subst .sy,.out, $(TESTFILES))); do $(WORK_DIR)/script/check.sh "java -jar $(WORK_DIR)/script/rars.jar $(OUT_DIR)/$$t ic" "java -jar $(WORK_DIR)/script/rars.jar $(TEST_DIR)/$$t ic"; done
 
 clean:
 	@rm -f src/*.tokens
