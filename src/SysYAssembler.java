@@ -192,7 +192,8 @@ public class SysYAssembler {
           String succName = LLVMGetBasicBlockName(success).getString();
           LLVMBasicBlockRef failure = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 2));
           String failName = LLVMGetBasicBlockName(failure).getString();
-          sb.append(opN("beqz", res[0], failName, succName));
+          sb.append(opN("beqz", res[0], failName));
+          sb.append(opN("j", succName));
         }
         break;
       }
