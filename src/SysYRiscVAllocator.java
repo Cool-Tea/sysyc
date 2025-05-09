@@ -221,6 +221,7 @@ public class SysYRiscVAllocator {
       code.append((String) res[1]);
     }
 
+    setActive(var, regid);
     return new String[] { REG_NAMES[regid], code.toString() };
   }
 

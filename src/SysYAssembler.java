@@ -109,7 +109,6 @@ public class SysYAssembler {
       default:
         throw new RuntimeException(String.format("Unknown instruction %d.", opcode));
     }
-    allocator.setOwn(resRes[0], result);
     return sb.toString();
   }
 
@@ -147,7 +146,6 @@ public class SysYAssembler {
       default:
         break;
     }
-    allocator.setOwn(resRes[0], result);
     return sb.toString();
   }
 
