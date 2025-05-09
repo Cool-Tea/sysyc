@@ -188,9 +188,9 @@ public class SysYAssembler {
           String[] res = allocator.allocateLoad(cond);
           sb.append(res[1]);
 
-          LLVMBasicBlockRef success = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 1));
+          LLVMBasicBlockRef success = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 2));
           String succName = LLVMGetBasicBlockName(success).getString();
-          LLVMBasicBlockRef failure = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 2));
+          LLVMBasicBlockRef failure = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 1));
           String failName = LLVMGetBasicBlockName(failure).getString();
           sb.append(opN("beqz", res[0], failName));
           sb.append(opN("j", succName));
