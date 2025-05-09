@@ -4,11 +4,10 @@ import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.tree.ParseTree;
+
 import org.bytedeco.llvm.global.LLVM;
 
-import static org.bytedeco.llvm.global.LLVM.LLVMInitializeCore;
-import static org.bytedeco.llvm.global.LLVM.LLVMInitializeNativeAsmPrinter;
-import static org.bytedeco.llvm.global.LLVM.LLVMInitializeNativeTarget;
+import static org.bytedeco.llvm.global.LLVM.*;
 
 public class Main {
   static {
