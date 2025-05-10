@@ -196,6 +196,8 @@ public class SysYRiscVAllocator {
       ret[1] = String.format("  sw %s, %d(s0)\n", REG_NAMES[regid], -spill.stackoff);
     } else if (spill.type == VariableType.GLOBAL) {
       ret[1] = String.format("  sw %s, %s, gp\n", REG_NAMES[regid], spill.name);
+    } else {
+      ret[1] = "";
     }
 
     return ret;
