@@ -133,6 +133,10 @@ public class SysYRiscVAllocator {
     return null;
   }
 
+  private boolean isActive(LLVMValueRef value) {
+    return vars.get(getName(value)).reg != null;
+  }
+
   private void setActive(String reg, Variable value) {
     registers.put(reg, value);
     value.reg = reg;
@@ -192,6 +196,10 @@ public class SysYRiscVAllocator {
   public String[] allocateLoad(LLVMValueRef value) {
     if (isConstant(value)) {
       return new String[] { CONST_REG, opN("li", CONST_REG, String.valueOf(getConstValue(value))) };
+    }
+
+    if (isLocal(value) && isActive(value)) {
+      return new String[] { getRegister(value), "" };
     }
 
     expireRegisters();
