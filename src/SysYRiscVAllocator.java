@@ -92,7 +92,7 @@ public class SysYRiscVAllocator {
   }
 
   public static boolean isConstant(LLVMValueRef value) {
-    return LLVMIsAConstant(value) != null;
+    return LLVMIsAConstantInt(value) != null;
   }
 
   public static boolean isLabel(LLVMValueRef value) {
