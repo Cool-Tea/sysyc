@@ -212,7 +212,7 @@ public class SysYRiscVAllocator {
   public String[] allocate(LLVMValueRef ref) {
     Variable var = vars.get(ref.address());
 
-    if (var.type == VariableType.LOCAL && isActive(ref))
+    if (var.type != VariableType.CONST && isActive(ref))
       return new String[] { getVarRegister(ref), "" };
 
     if (var.type == VariableType.LABEL)
@@ -234,7 +234,7 @@ public class SysYRiscVAllocator {
   public String[] allocateLoad(LLVMValueRef ref) {
     Variable var = vars.get(ref.address());
 
-    if (var.type == VariableType.LOCAL && isActive(ref))
+    if (var.type != VariableType.LOCAL && isActive(ref))
       return new String[] { getVarRegister(ref), "" };
 
     if (var.type == VariableType.LABEL)
