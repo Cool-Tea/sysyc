@@ -215,10 +215,12 @@ public class SysYRiscVAllocator {
     Variable var = vars.get(ref.address());
 
     if (var.type == VariableType.CONST) {
+      setActive(var, 4);
       return new String[] { "tp", "" };
     }
 
     if (var.type == VariableType.GLOBAL) {
+      setActive(var, 1);
       return new String[] { "ra", "" };
     }
 
@@ -245,11 +247,13 @@ public class SysYRiscVAllocator {
     Variable var = vars.get(ref.address());
 
     if (var.type == VariableType.CONST) {
+      setActive(var, 4);
       long value = LLVMConstIntGetSExtValue(var.ref);
       return new String[] { "tp", String.format("  li tp, %d\n", value) };
     }
 
     if (var.type == VariableType.GLOBAL) {
+      setActive(var, 1);
       return new String[] { "ra", String.format("  lw ra, %s\n", var.name) };
     }
 
@@ -269,11 +273,7 @@ public class SysYRiscVAllocator {
     }
 
     setActive(var, regid);
-    if (var.type == VariableType.LOCAL) {
-      code.append(String.format("  lw %s, %d(s0)\n", REG_NAMES[regid], -var.stackoff));
-    } else if (var.type == VariableType.GLOBAL) {
-      code.append(String.format("  lw %s, %s\n", REG_NAMES[regid], var.name));
-    }
+    code.append(String.format("  lw %s, %d(s0)\n", REG_NAMES[regid], -var.stackoff));
 
     return new String[] { REG_NAMES[regid], code.toString() };
   }
