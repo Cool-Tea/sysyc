@@ -119,7 +119,12 @@ public class SysYAssembler {
 
     String[] res = allocator.allocateLoad(value);
     asmBuffer.append(res[1]);
-    opN("sw", res[0], targetName, "gp");
+
+    if (SysYRiscVAllocator.isGlobal(target)) {
+      opN("sw", res[0], targetName, "gp");
+    } else {
+      opN("sw", res[0], String.format("%d(sp)", allocator.getStackOffset(target)));
+    }
   }
 
   private void asmLoad(LLVMValueRef inst) {

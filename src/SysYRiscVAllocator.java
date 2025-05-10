@@ -267,4 +267,8 @@ public class SysYRiscVAllocator {
     currentLine = line;
   }
 
+  public int getStackOffset(LLVMValueRef value) {
+    return vars.get(getName(value)).spOffset;
+  }
+
 }
