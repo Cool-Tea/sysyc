@@ -255,6 +255,6 @@ public class SysYAssembler {
     opN("mv", "a0", res[0]);
     opN("addi", "sp", "sp", String.valueOf(allocator.getStackSize()));
     opN("li", "a7", "93");
-    asmBuffer.append("  ecall");
+    asmBuffer.append("  ecall\n");
   }
 }
