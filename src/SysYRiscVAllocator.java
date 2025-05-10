@@ -192,7 +192,11 @@ public class SysYRiscVAllocator {
     int regid = varRegs.get(spill.address());
     setInactive(spill);
     ret[0] = regid;
-    ret[1] = String.format("  sw %s, %d(s0)\n", REG_NAMES[regid], -spill.stackoff);
+    if (spill.type == VariableType.LOCAL) {
+      ret[1] = String.format("  sw %s, %d(s0)\n", REG_NAMES[regid], -spill.stackoff);
+    } else if (spill.type == VariableType.GLOBAL) {
+      ret[1] = String.format("  sw %s, %s, gp\n", REG_NAMES[regid], spill.name);
+    }
 
     return ret;
   }
