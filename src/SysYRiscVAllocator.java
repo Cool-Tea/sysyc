@@ -150,8 +150,10 @@ public class SysYRiscVAllocator {
   private void expireRegisters(int line) {
     ArrayList<Variable> active = new ArrayList<>();
     for (Integer i : FREE_REG_IDS) {
-      if (regs.get(i) != null)
-        active.add(regs.get(i));
+      Variable var = regs.get(i);
+      if (var == null)
+        continue;
+      active.add(var);
     }
     active.sort((lhs, rhs) -> {
       if (lhs.end == rhs.end)
@@ -210,10 +212,18 @@ public class SysYRiscVAllocator {
    * @return
    */
   public String[] allocate(LLVMValueRef ref) {
+    Variable var = vars.get(ref.address());
+
+    if (var.type == VariableType.CONST) {
+      return new String[] { "tp", "" };
+    }
+
+    if (var.type == VariableType.GLOBAL) {
+      return new String[] { "ra", "" };
+    }
+
     if (isActive(ref))
       return new String[] { getVarRegister(ref), "" };
-
-    Variable var = vars.get(ref.address());
 
     if (var.type == VariableType.LABEL)
       throw new RuntimeException("Cannot allocate for a label.");
@@ -234,7 +244,16 @@ public class SysYRiscVAllocator {
   public String[] allocateLoad(LLVMValueRef ref) {
     Variable var = vars.get(ref.address());
 
-    if (var.type != VariableType.CONST && isActive(ref))
+    if (var.type == VariableType.CONST) {
+      long value = LLVMConstIntGetSExtValue(var.ref);
+      return new String[] { "tp", String.format("  li tp, %d\n", value) };
+    }
+
+    if (var.type == VariableType.GLOBAL) {
+      return new String[] { "ra", String.format("  lw ra, %s\n", var.name) };
+    }
+
+    if (isActive(ref))
       return new String[] { getVarRegister(ref), "" };
 
     if (var.type == VariableType.LABEL)
@@ -252,9 +271,6 @@ public class SysYRiscVAllocator {
     setActive(var, regid);
     if (var.type == VariableType.LOCAL) {
       code.append(String.format("  lw %s, %d(s0)\n", REG_NAMES[regid], -var.stackoff));
-    } else if (var.type == VariableType.CONST) {
-      long value = LLVMConstIntGetSExtValue(var.ref);
-      code.append(String.format("  li %s, %d\n", REG_NAMES[regid], value));
     } else if (var.type == VariableType.GLOBAL) {
       code.append(String.format("  lw %s, %s\n", REG_NAMES[regid], var.name));
     }
