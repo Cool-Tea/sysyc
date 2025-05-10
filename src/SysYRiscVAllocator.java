@@ -219,16 +219,11 @@ public class SysYRiscVAllocator {
       return new String[] { "tp", "" };
     }
 
-    if (var.type == VariableType.GLOBAL) {
-      setActive(var, 1);
-      return new String[] { "ra", "" };
-    }
+    if (var.type == VariableType.LABEL)
+      throw new RuntimeException("Cannot allocate for a label.");
 
     if (isActive(ref))
       return new String[] { getVarRegister(ref), "" };
-
-    if (var.type == VariableType.LABEL)
-      throw new RuntimeException("Cannot allocate for a label.");
 
     expireRegisters(var.start);
     Integer regid = getFreeRegister();
@@ -252,16 +247,11 @@ public class SysYRiscVAllocator {
       return new String[] { "tp", String.format("  li tp, %d\n", value) };
     }
 
-    if (var.type == VariableType.GLOBAL) {
-      setActive(var, 1);
-      return new String[] { "ra", String.format("  lw ra, %s\n", var.name) };
-    }
+    if (var.type == VariableType.LABEL)
+      throw new RuntimeException("Cannot allocate for a label.");
 
     if (isActive(ref))
       return new String[] { getVarRegister(ref), "" };
-
-    if (var.type == VariableType.LABEL)
-      throw new RuntimeException("Cannot allocate for a label.");
 
     expireRegisters(var.start);
     Integer regid = getFreeRegister();
@@ -273,7 +263,11 @@ public class SysYRiscVAllocator {
     }
 
     setActive(var, regid);
-    code.append(String.format("  lw %s, %d(s0)\n", REG_NAMES[regid], -var.stackoff));
+    if (var.type == VariableType.LOCAL) {
+      code.append(String.format("  lw %s, %d(s0)\n", REG_NAMES[regid], -var.stackoff));
+    } else {
+      code.append(String.format("  lw %s, %s\n", REG_NAMES[regid], var.name));
+    }
 
     return new String[] { REG_NAMES[regid], code.toString() };
   }
