@@ -74,6 +74,12 @@ public class SysYRiscVAllocator {
         }
       }
     }
+
+    int offset = 0, stackSize = getStackSize();
+    for (Variable var : vars.values()) {
+      var.spOffset = stackSize - offset;
+      offset += 4;
+    }
   }
 
   public int getStackSize() {
