@@ -4,8 +4,6 @@ import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.tree.ParseTree;
-import org.bytedeco.llvm.LLVM.LLVMTargetMachineRef;
-import org.bytedeco.llvm.LLVM.LLVMTargetRef;
 import org.bytedeco.llvm.global.LLVM;
 
 import static org.bytedeco.llvm.global.LLVM.*;
@@ -13,10 +11,8 @@ import static org.bytedeco.llvm.global.LLVM.*;
 public class Main {
   static {
     LLVMInitializeCore(LLVM.LLVMGetGlobalPassRegistry());
-    LLVMInitializeAllTargetInfos();
-    LLVMInitializeAllTargets();
-    LLVMInitializeAllTargetMCs();
-    LLVMInitializeAllAsmPrinters();
+    LLVMInitializeNativeTarget();
+    LLVMInitializeNativeAsmPrinter();
   }
 
   public static void main(String[] args) throws IOException {
@@ -47,12 +43,8 @@ public class Main {
     generator.visit(parseTree);
     // generator.printModule();
 
-    // SysYAssembler assembler = new SysYAssembler(generator.getModule());
-    // assembler.assemble();
-    // assembler.save(args[1]);
-    LLVMTargetRef target = LLVMGetTargetFromName("riscv32");
-    LLVMTargetMachineRef tm = LLVMCreateTargetMachine(target, "riscv32", "generic-rv32", "", LLVMCodeGenLevelDefault,
-        LLVMRelocDefault, LLVMCodeModelDefault);
-    LLVMTargetMachineEmitToFile(tm, generator.getModule(), args[1].getBytes(), LLVMAssemblyFile, new byte[128]);
+    SysYAssembler assembler = new SysYAssembler(generator.getModule());
+    assembler.assemble();
+    assembler.save(args[1]);
   }
 }
