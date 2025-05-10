@@ -232,10 +232,10 @@ public class SysYRiscVAllocator {
   }
 
   public String[] allocateLoad(LLVMValueRef ref) {
-    if (isActive(ref))
-      return new String[] { getVarRegister(ref), "" };
-
     Variable var = vars.get(ref.address());
+
+    if (var.type != VariableType.CONST && isActive(ref))
+      return new String[] { getVarRegister(ref), "" };
 
     if (var.type == VariableType.LABEL)
       throw new RuntimeException("Cannot allocate for a label.");
