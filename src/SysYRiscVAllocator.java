@@ -143,6 +143,8 @@ public class SysYRiscVAllocator {
   }
 
   private void setInactive(Variable value) {
+    if (value == null)
+      return;
     registers.put(value.reg, null);
     value.reg = null;
   }
@@ -234,6 +236,7 @@ public class SysYRiscVAllocator {
    * @param value
    */
   public void changeOwn(String reg, LLVMValueRef value) {
+    setInactive(registers.get(reg));
     Variable var = vars.get(getName(value));
     setActive(reg, var);
   }

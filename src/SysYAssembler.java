@@ -63,6 +63,9 @@ public class SysYAssembler {
 
     int line = 0;
     for (LLVMBasicBlockRef block = LLVMGetFirstBasicBlock(func); block != null; block = LLVMGetNextBasicBlock(block)) {
+      String blockName = LLVMGetBasicBlockName(block).getString();
+      asmBuffer.append(blockName).append(":\n");
+
       for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = LLVMGetNextInstruction(inst)) {
         line++;
         allocator.setLine(line);
