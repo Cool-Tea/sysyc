@@ -121,10 +121,11 @@ public class SysYAssembler {
     switch (pred) {
       case LLVMIntEQ:
         sb.append(opN("sub", resRes[0], lres[0], rres[0]));
-        sb.append(opN("not", resRes[0], resRes[0]));
+        sb.append(opN("seqz", resRes[0], resRes[0]));
         break;
       case LLVMIntNE:
         sb.append(opN("sub", resRes[0], lres[0], rres[0]));
+        sb.append(opN("snez", resRes[0], resRes[0]));
         break;
       case LLVMIntSLT:
         sb.append(opN("slt", resRes[0], lres[0], rres[0]));
@@ -136,11 +137,11 @@ public class SysYAssembler {
       case LLVMIntSLE:
         sb.append(opN("sub", resRes[0], lres[0], rres[0]));
         sb.append(opN("sgtz", resRes[0], resRes[0]));
-        sb.append(opN("not", resRes[0], resRes[0]));
+        sb.append(opN("seqz", resRes[0], resRes[0]));
         break;
       case LLVMIntSGE:
         sb.append(opN("slt", resRes[0], lres[0], rres[0]));
-        sb.append(opN("not", resRes[0], resRes[0]));
+        sb.append(opN("seqz", resRes[0], resRes[0]));
         break;
 
       default:
