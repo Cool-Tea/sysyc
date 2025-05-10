@@ -10,7 +10,7 @@ import java.nio.file.StandardOpenOption;
 public class SysYAssembler {
   private LLVMModuleRef mod;
   private StringBuilder asmBuffer = new StringBuilder();
-  private SysYRiscVAllocator allocator = null;
+  private SysYRiscVAllocator allocator = new SysYRiscVAllocator();
 
   public SysYAssembler(LLVMModuleRef mod) {
     this.mod = mod;
@@ -26,243 +26,230 @@ public class SysYAssembler {
     }
   }
 
-  private String assembleGlobal(LLVMValueRef globl) {
-    String name = LLVMGetValueName(globl).getString();
-    long init = LLVMConstIntGetSExtValue(LLVMGetInitializer(globl));
-    return String.format("  .data\n%s:\n  .word %d\n", name, init);
-  }
-
-  private String opN(String op, String dest, String... operands) {
-    StringBuilder sb = new StringBuilder();
-    sb.append(String.format("  %s %s", op, dest));
-    for (String opr : operands) {
-      sb.append(String.format(", %s", opr));
-    }
-    sb.append('\n');
-    return sb.toString();
-  }
-
-  private String asmRet(LLVMValueRef retV) {
-    StringBuilder sb = new StringBuilder();
-    if (LLVMIsAConstant(retV) != null) {
-      long value = LLVMConstIntGetSExtValue(retV);
-      sb.append(opN("li", "a0", String.valueOf(value)));
-    } else if (LLVMIsAGlobalVariable(retV) != null) {
-      String name = LLVMGetValueName(retV).getString();
-      sb.append(opN("lw", "a0", name));
-    } else {
-      String res[] = allocator.allocateLoad(retV);
-      sb.append(res[1]);
-      sb.append(opN("mv", "a0", res[0]));
-    }
-    // TODO: restore s0
-    sb.append(opN("addi", "sp", "sp", String.valueOf(allocator.getStackSize())));
-    sb.append(opN("li", "a7", "93"));
-    sb.append("  ecall\n");
-    return sb.toString();
-  }
-
-  private String asmStore(LLVMValueRef target, LLVMValueRef value) {
-    StringBuilder sb = new StringBuilder();
-    String[] res = allocator.allocateLoad(value);
-    sb.append(res[1]);
-    if (LLVMIsAGlobalVariable(target) != null) {
-      String name = LLVMGetValueName(target).getString();
-      sb.append(opN("sw", res[0], name, "gp"));
-    } else {
-      sb.append(opN("sw", res[0], String.format("%d(s0)", -allocator.getVarStackOffset(target))));
-    }
-    return sb.toString();
-  }
-
-  private String asmLoad(LLVMValueRef target, LLVMValueRef ptr) {
-    String[] res = allocator.allocateLoad(ptr);
-    allocator.setOwn(res[0], target);
-    return res[1];
-  }
-
-  private String asmBinary(int opcode, LLVMValueRef result, LLVMValueRef lhs, LLVMValueRef rhs) {
-    StringBuilder sb = new StringBuilder();
-    String[] lres = allocator.allocateLoad(lhs);
-    String[] rres = allocator.allocateLoad(rhs);
-    String[] resRes = allocator.allocate(result);
-    sb.append(lres[1]).append(rres[1]).append(resRes[1]);
-    switch (opcode) {
-      case LLVMAdd:
-        sb.append(opN("add", resRes[0], lres[0], rres[0]));
-        break;
-      case LLVMSub:
-        sb.append(opN("sub", resRes[0], lres[0], rres[0]));
-        break;
-      case LLVMMul:
-        sb.append(opN("mul", resRes[0], lres[0], rres[0]));
-        break;
-      case LLVMSDiv:
-        sb.append(opN("div", resRes[0], lres[0], rres[0]));
-        break;
-      case LLVMSRem:
-        sb.append(opN("rem", resRes[0], lres[0], rres[0]));
-        break;
-      case LLVMXor:
-        sb.append(opN("xor", resRes[0], lres[0], rres[0]));
-        break;
-      default:
-        throw new RuntimeException(String.format("Unknown instruction %d.", opcode));
-    }
-    return sb.toString();
-  }
-
-  private String asmIcmp(int pred, LLVMValueRef result, LLVMValueRef lhs, LLVMValueRef rhs) {
-    StringBuilder sb = new StringBuilder();
-    String[] lres = allocator.allocateLoad(lhs);
-    String[] rres = allocator.allocateLoad(rhs);
-    String[] resRes = allocator.allocate(result);
-    sb.append(lres[1]).append(rres[1]).append(resRes[1]);
-    switch (pred) {
-      case LLVMIntEQ:
-        sb.append(opN("sub", resRes[0], lres[0], rres[0]));
-        sb.append(opN("seqz", resRes[0], resRes[0]));
-        break;
-      case LLVMIntNE:
-        sb.append(opN("sub", resRes[0], lres[0], rres[0]));
-        sb.append(opN("snez", resRes[0], resRes[0]));
-        break;
-      case LLVMIntSLT:
-        sb.append(opN("slt", resRes[0], lres[0], rres[0]));
-        break;
-      case LLVMIntSGT:
-        sb.append(opN("sub", resRes[0], lres[0], rres[0]));
-        sb.append(opN("sgtz", resRes[0], resRes[0]));
-        break;
-      case LLVMIntSLE:
-        sb.append(opN("sub", resRes[0], lres[0], rres[0]));
-        sb.append(opN("sgtz", resRes[0], resRes[0]));
-        sb.append(opN("seqz", resRes[0], resRes[0]));
-        break;
-      case LLVMIntSGE:
-        sb.append(opN("slt", resRes[0], lres[0], rres[0]));
-        sb.append(opN("seqz", resRes[0], resRes[0]));
-        break;
-
-      default:
-        break;
-    }
-    return sb.toString();
-  }
-
-  private String assembleInstruction(LLVMValueRef inst) {
-    StringBuilder sb = new StringBuilder();
-
-    int opcode = LLVMGetInstructionOpcode(inst);
-    switch (opcode) {
-      case LLVMRet: {
-        LLVMValueRef ret = LLVMGetOperand(inst, 0);
-        sb.append(asmRet(ret));
-        break;
-      }
-
-      case LLVMAlloca:
-        break;
-
-      case LLVMStore: {
-        LLVMValueRef value = LLVMGetOperand(inst, 0);
-        LLVMValueRef target = LLVMGetOperand(inst, 1);
-        sb.append(asmStore(target, value));
-        break;
-      }
-
-      case LLVMLoad: {
-        LLVMValueRef ptr = LLVMGetOperand(inst, 0);
-        LLVMValueRef target = inst;
-        sb.append(asmLoad(target, ptr));
-        break;
-      }
-
-      case LLVMBr: {
-        int opnum = LLVMGetNumOperands(inst);
-        if (opnum == 1) {
-          LLVMBasicBlockRef dest = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 0));
-          String name = LLVMGetBasicBlockName(dest).getString();
-          sb.append(opN("j", name));
-        } else {
-          LLVMValueRef cond = LLVMGetOperand(inst, 0);
-          String[] res = allocator.allocateLoad(cond);
-          sb.append(res[1]);
-
-          LLVMBasicBlockRef success = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 2));
-          String succName = LLVMGetBasicBlockName(success).getString();
-          LLVMBasicBlockRef failure = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 1));
-          String failName = LLVMGetBasicBlockName(failure).getString();
-          sb.append(opN("beqz", res[0], failName));
-          sb.append(opN("j", succName));
-        }
-        break;
-      }
-
-      case LLVMZExt: {
-        LLVMValueRef rhs = LLVMGetOperand(inst, 0);
-        allocator.setOwn(allocator.getVarRegister(rhs), inst);
-        break;
-      }
-
-      case LLVMICmp: {
-        int pred = LLVMGetICmpPredicate(inst);
-        LLVMValueRef lhs = LLVMGetOperand(inst, 0);
-        LLVMValueRef rhs = LLVMGetOperand(inst, 1);
-        sb.append(asmIcmp(pred, inst, lhs, rhs));
-        break;
-      }
-
-      case LLVMAdd:
-      case LLVMSub:
-      case LLVMMul:
-      case LLVMSDiv:
-      case LLVMSRem:
-      case LLVMXor: {
-        LLVMValueRef lhs = LLVMGetOperand(inst, 0);
-        LLVMValueRef rhs = LLVMGetOperand(inst, 1);
-        sb.append(asmBinary(opcode, inst, lhs, rhs));
-        break;
-      }
-
-      default:
-        throw new RuntimeException(String.format("Unknown instruction %d.", opcode));
-    }
-    return sb.toString();
-  }
-
-  private String assembleFunction(LLVMValueRef func) {
-    SysYRiscVAllocator prev = allocator;
-    allocator = new SysYRiscVAllocator(func);
-
-    StringBuilder sb = new StringBuilder();
-    String name = LLVMGetValueName(func).getString();
-    sb.append("  .text\n").append(String.format("  .globl %s\n", name)).append(String.format("%s:\n", name));
-    sb.append(
-        opN("addi", "sp", "sp", String.valueOf(-allocator.getStackSize())));
-    // TODO: Save s0 before reset it
-    sb.append(
-        opN("addi", "s0", "sp", String.valueOf(allocator.getStackSize())));
-
-    for (LLVMBasicBlockRef block = LLVMGetFirstBasicBlock(func); block != null; block = LLVMGetNextBasicBlock(block)) {
-      name = LLVMGetBasicBlockName(block).getString();
-      sb.append(String.format("%s:\n", name));
-      for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = LLVMGetNextInstruction(inst)) {
-        sb.append(assembleInstruction(inst));
-      }
-    }
-
-    allocator = prev;
-    return sb.toString();
-  }
-
   public void assemble() {
     for (LLVMValueRef globl = LLVMGetFirstGlobal(mod); globl != null; globl = LLVMGetNextGlobal(globl)) {
-      asmBuffer.append(assembleGlobal(globl));
+      assembleGlobal(globl);
     }
 
     for (LLVMValueRef func = LLVMGetFirstFunction(mod); func != null; func = LLVMGetNextFunction(func)) {
-      asmBuffer.append(assembleFunction(func));
+      assembleFunction(func);
     }
+  }
+
+  private static String getName(LLVMValueRef value) {
+    return LLVMGetValueName(value).getString();
+  }
+
+  private void assembleGlobal(LLVMValueRef globl) {
+    String name = getName(globl);
+    long value = LLVMConstIntGetSExtValue(LLVMGetInitializer(globl));
+    asmBuffer.append("  .data\n").append(name).append(":\n").append("  .word ").append(value).append("\n");
+  }
+
+  private void opN(String inst, String dest, String... srcs) {
+    asmBuffer.append(String.format("  %s %s", inst, dest));
+    for (String src : srcs) {
+      asmBuffer.append(String.format(", %s", src));
+    }
+    asmBuffer.append("\n");
+  }
+
+  private void assembleFunction(LLVMValueRef func) {
+    allocator.scanFunction(func);
+
+    String funcName = getName(func);
+    asmBuffer.append("  .text\n").append("  .global ").append(funcName).append("\n").append(funcName).append(":\n");
+    opN("addi", "sp", "sp", String.valueOf(-allocator.getStackSize()));
+
+    int line = 0;
+    for (LLVMBasicBlockRef block = LLVMGetFirstBasicBlock(func); block != null; block = LLVMGetNextBasicBlock(block)) {
+      for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = LLVMGetNextInstruction(inst)) {
+        line++;
+        allocator.setLine(line);
+
+        int opcode = LLVMGetInstructionOpcode(inst);
+        switch (opcode) {
+          case LLVMAlloca:
+            break;
+
+          case LLVMStore:
+            asmStore(inst);
+            break;
+
+          case LLVMLoad:
+            asmLoad(inst);
+            break;
+
+          case LLVMICmp:
+            asmIcmp(inst);
+            break;
+
+          case LLVMZExt:
+            asmZExt(inst);
+            break;
+
+          case LLVMBr:
+            asmBr(inst);
+            break;
+
+          case LLVMAdd:
+          case LLVMSub:
+          case LLVMMul:
+          case LLVMSDiv:
+          case LLVMSRem:
+          case LLVMXor:
+            asmBinary(inst);
+            break;
+
+          case LLVMRet:
+            asmReturn(inst);
+            break;
+
+          default:
+            throw new RuntimeException("Unknown opcode.");
+        }
+      }
+    }
+  }
+
+  private void asmStore(LLVMValueRef inst) {
+    LLVMValueRef value = LLVMGetOperand(inst, 0);
+    LLVMValueRef target = LLVMGetOperand(inst, 1);
+    String targetName = getName(target);
+
+    String[] res = allocator.allocateLoad(value);
+    asmBuffer.append(res[1]);
+    opN("sw", res[0], targetName, "gp");
+  }
+
+  private void asmLoad(LLVMValueRef inst) {
+    LLVMValueRef to = inst;
+    LLVMValueRef from = LLVMGetOperand(inst, 0);
+
+    String[] res = allocator.allocateLoad(from);
+    asmBuffer.append(res[1]);
+    allocator.changeOwn(res[0], to);
+  }
+
+  private void asmIcmp(LLVMValueRef inst) {
+    LLVMValueRef to = inst;
+    LLVMValueRef lhs = LLVMGetOperand(inst, 0);
+    LLVMValueRef rhs = LLVMGetOperand(inst, 1);
+
+    String[] lres = allocator.allocateLoad(lhs);
+    String[] rres = allocator.allocateLoad(rhs);
+    String[] tres = allocator.allocateFor(to);
+
+    asmBuffer.append(lres[1]).append(rres[1]).append(tres[1]);
+
+    int pred = LLVMGetICmpPredicate(inst);
+    switch (pred) {
+      case LLVMIntEQ:
+        opN("xor", tres[0], lres[0], rres[0]);
+        opN("seqz", tres[0], tres[0]);
+        break;
+
+      case LLVMIntNE:
+        opN("xor", tres[0], lres[0], rres[0]);
+        opN("snez", tres[0], tres[0]);
+        break;
+
+      case LLVMIntSGT:
+        opN("slt", tres[0], rres[0], lres[0]);
+        break;
+
+      case LLVMIntSGE:
+        opN("slt", tres[0], lres[0], rres[0]);
+        opN("xori", tres[0], "1");
+        break;
+
+      case LLVMIntSLT:
+        opN("slt", tres[0], lres[0], rres[0]);
+        break;
+
+      case LLVMIntSLE:
+        opN("slt", tres[0], rres[0], lres[0]);
+        opN("xori", tres[0], "1");
+        break;
+
+      default:
+        throw new RuntimeException("Unknown icmp predicate.");
+    }
+  }
+
+  private void asmZExt(LLVMValueRef inst) {
+    LLVMValueRef to = inst;
+    LLVMValueRef from = LLVMGetOperand(inst, 0);
+    allocator.changeOwn(allocator.getRegister(from), to);
+  }
+
+  private void asmBr(LLVMValueRef inst) {
+    int numop = LLVMGetNumOperands(inst);
+    if (numop == 1) {
+      LLVMBasicBlockRef to = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 0));
+      String name = LLVMGetBasicBlockName(to).getString();
+      opN("j", name);
+    } else {
+      LLVMValueRef cond = LLVMGetOperand(inst, 0);
+      LLVMBasicBlockRef elze = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 1));
+      LLVMBasicBlockRef then = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 2));
+      String elzeName = LLVMGetBasicBlockName(elze).getString();
+      String thenName = LLVMGetBasicBlockName(then).getString();
+
+      opN("beqz", allocator.getRegister(cond), elzeName);
+      opN("j", thenName);
+    }
+  }
+
+  private void asmBinary(LLVMValueRef inst) {
+    LLVMValueRef to = inst;
+    LLVMValueRef lhs = LLVMGetOperand(inst, 0);
+    LLVMValueRef rhs = LLVMGetOperand(inst, 1);
+
+    String[] lres = allocator.allocateLoad(lhs);
+    String[] rres = allocator.allocateLoad(rhs);
+    String[] tres = allocator.allocateFor(to);
+
+    asmBuffer.append(lres[1]).append(rres[1]).append(tres[1]);
+
+    int opcode = LLVMGetInstructionOpcode(inst);
+    switch (opcode) {
+      case LLVMAdd:
+        opN("add", tres[0], lres[0], rres[0]);
+        break;
+
+      case LLVMSub:
+        opN("sub", tres[0], lres[0], rres[0]);
+        break;
+
+      case LLVMMul:
+        opN("mul", tres[0], lres[0], rres[0]);
+        break;
+
+      case LLVMSDiv:
+        opN("div", tres[0], lres[0], rres[0]);
+        break;
+
+      case LLVMSRem:
+        opN("rem", tres[0], lres[0], rres[0]);
+        break;
+
+      case LLVMXor:
+        opN("xor", tres[0], lres[0], rres[0]);
+        break;
+
+      default:
+        throw new RuntimeException("Unknown opcode.");
+    }
+  }
+
+  private void asmReturn(LLVMValueRef inst) {
+    LLVMValueRef value = LLVMGetOperand(inst, 0);
+    String[] res = allocator.allocateLoad(value);
+    asmBuffer.append(res[1]);
+    opN("mv", "a0", res[0]);
+    opN("addi", "sp", "sp", String.valueOf(allocator.getStackSize()));
+    opN("li", "a7", "93");
+    asmBuffer.append("  ecall");
   }
 }

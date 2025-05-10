@@ -1,291 +1,264 @@
-import java.util.ArrayList;
-import java.util.HashMap;
-
 import org.bytedeco.llvm.LLVM.*;
 import static org.bytedeco.llvm.global.LLVM.*;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+
 public class SysYRiscVAllocator {
-  private static final String[] REG_NAMES = {
-      "zero", "ra", "sp", "gp", "tp", "t0", "t1", "t2", "s0", "s1", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7",
+  public static final String[] ALL_REGS = {
+      "zero", "ra", "sp"/* reserved for stack */, "gp"/* reserved for global */, "tp", "t0"/* reserved for constant */,
+      "t1", "t2", "s0", "s1", "a0",
+      "a1", "a2", "a3",
+      "a4", "a5",
+      "a6", "a7",
       "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6"
   };
-  private static final Integer[] FREE_REG_IDS = {
-      5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31
+
+  public static final String[] VAR_REGS = {
+      "ra", "tp", "t1", "t2", "s0", "s1", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "s2", "s3", "s4", "s5",
+      "s6", "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5",
   };
 
-  private HashMap<Long, Variable> vars = new HashMap<>();
-  private HashMap<Long, Integer> varRegs = new HashMap<>();
-  private ArrayList<Variable> regs = new ArrayList<>(32);
-  private int stackSize = 0;
+  public static final String STACK_REG = "sp";
 
-  enum VariableType {
-    GLOBAL, CONST, LOCAL, LABEL
-  }
+  public static final String GLOBL_REG = "gp";
+
+  public static final String CONST_REG = "t0";
 
   static class Variable {
-    public LLVMValueRef ref;
+    public LLVMValueRef value;
     public String name;
-    public int start;
+    public int begin;
     public int end;
-    public VariableType type;
-    public Integer stackoff;
+    public int spOffset;
+    public String reg;
 
-    public Variable(int line, LLVMValueRef ref) {
-      this.ref = ref;
-      this.name = LLVMGetValueName(ref).getString();
-      this.start = this.end = line;
-      this.stackoff = null;
-      if (LLVMIsAGlobalVariable(ref) != null) {
-        this.type = VariableType.GLOBAL;
-      } else if (LLVMIsAConstant(ref) != null) {
-        this.type = VariableType.CONST;
-      } else if (LLVMIsABasicBlock(ref) != null) {
-        this.type = VariableType.LABEL;
-      } else {
-        this.type = VariableType.LOCAL;
-      }
-    }
-
-    public Long address() {
-      return this.ref.address();
+    public Variable(int line, LLVMValueRef value) {
+      this.value = value;
+      this.name = getName(value);
+      this.begin = this.end = line;
+      this.reg = null;
     }
   }
 
-  private static int align16(int num) {
-    return num % 16 == 0 ? num : (num / 16 + 1) * 16;
+  private HashMap<String, Variable> vars = new HashMap<>();
+  private HashMap<String, Variable> registers = new HashMap<>();
+  private int currentLine = 0;
+
+  public SysYRiscVAllocator() {
+    for (String reg : ALL_REGS) {
+      registers.put(reg, null);
+    }
   }
 
-  public SysYRiscVAllocator(LLVMValueRef func) {
-    for (int i = 0; i < 32; i++)
-      regs.add(null);
+  public void scanFunction(LLVMValueRef func) {
+    vars.clear();
 
-    int line = 0, localSize = 0;
+    int line = 0;
     for (LLVMBasicBlockRef block = LLVMGetFirstBasicBlock(func); block != null; block = LLVMGetNextBasicBlock(block)) {
       for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = LLVMGetNextInstruction(inst)) {
         line++;
-        if (!LLVMGetValueName(inst).getString().isEmpty()) {
+
+        if (hasResult(inst)) {
           Variable var = new Variable(line, inst);
-          vars.put(inst.address(), var);
-          varRegs.put(inst.address(), null);
+          vars.put(var.name, var);
         }
 
         int opnum = LLVMGetNumOperands(inst);
         for (int i = 0; i < opnum; i++) {
           LLVMValueRef opr = LLVMGetOperand(inst, i);
-          Variable var = vars.get(opr.address());
-          if (var == null) {
-            var = new Variable(line, opr);
-            vars.put(opr.address(), var);
-            varRegs.put(inst.address(), null);
-          }
-          var.end = line;
-          if (var.type == VariableType.LOCAL) {
-            localSize++;
+          if (isLocal(opr)) {
+            Variable var = vars.get(getName(opr));
+            var.end = line;
           }
         }
       }
     }
-
-    {
-      int index = 0;
-      for (Variable v : vars.values()) {
-        if (v.type == VariableType.LOCAL) {
-          v.stackoff = index * 4;
-          index++;
-        }
-      }
-    }
-
-    stackSize = align16(localSize * 4);
   }
 
   public int getStackSize() {
-    return stackSize;
+    int size = vars.size() * 4;
+    return size % 16 == 0 ? size : (size / 16 + 1) * 16;
   }
 
-  /**
-   * Get whether a local variable is active
-   * 
-   * @param variable must be local
-   * @return
-   */
-  public boolean isActive(LLVMValueRef variable) {
-    return varRegs.get(variable.address()) != null;
+  public static boolean isGlobal(LLVMValueRef value) {
+    return LLVMIsAGlobalVariable(value) != null;
   }
 
-  public String getVarRegister(LLVMValueRef variable) {
-    Integer regid = varRegs.get(variable.address());
-    if (regid == null)
-      throw new RuntimeException("Variable is inactive.");
-    return REG_NAMES[regid];
+  public static boolean isConstant(LLVMValueRef value) {
+    return LLVMIsAConstant(value) != null;
   }
 
-  public Integer getVarStackOffset(LLVMValueRef variable) {
-    Variable var = vars.get(variable.address());
-    if (var.type != VariableType.LOCAL)
-      throw new RuntimeException("Variable is not local.");
-    return var.stackoff;
+  public static boolean isLabel(LLVMValueRef value) {
+    return LLVMIsABasicBlock(value) != null;
   }
 
-  private Integer getFreeRegister() {
-    for (Integer id : FREE_REG_IDS) {
-      if (regs.get(id) == null)
-        return id;
+  public static boolean isLocal(LLVMValueRef value) {
+    return !isGlobal(value) && !isConstant(value) && !isLabel(value);
+  }
+
+  public static boolean hasResult(LLVMValueRef inst) {
+    return !getName(inst).isEmpty();
+  }
+
+  public static String getName(LLVMValueRef value) {
+    return LLVMGetValueName(value).getString();
+  }
+
+  public static long getConstValue(LLVMValueRef value) {
+    return LLVMConstIntGetSExtValue(value);
+  }
+
+  private static String opN(String inst, String dest, String... srcs) {
+    StringBuilder code = new StringBuilder();
+    code.append(String.format("  %s %s", inst, dest));
+    for (String src : srcs) {
+      code.append(String.format(", %s", src));
+    }
+    code.append("\n");
+    return code.toString();
+  }
+
+  private String findEmptyRegister() {
+    for (String reg : VAR_REGS) {
+      if (registers.get(reg) == null)
+        return reg;
     }
     return null;
   }
 
-  private void setInactive(Variable var) {
-    if (!isActive(var.ref))
-      return;
-    regs.set(varRegs.get(var.address()), null);
-    varRegs.put(var.address(), null);
+  private void setActive(String reg, Variable value) {
+    registers.put(reg, value);
+    value.reg = reg;
   }
 
-  private void setActive(Variable var, Integer regid) {
-    regs.set(regid, var);
-    varRegs.put(var.address(), regid);
+  private void setInactive(Variable value) {
+    registers.put(value.reg, null);
+    value.reg = null;
   }
 
-  private void expireRegisters(int line) {
+  private void expireRegisters() {
     ArrayList<Variable> active = new ArrayList<>();
-    for (Integer i : FREE_REG_IDS) {
-      Variable var = regs.get(i);
-      if (var == null)
-        continue;
-      active.add(var);
+    for (Variable var : registers.values()) {
+      if (var != null) {
+        active.add(var);
+      }
     }
     active.sort((lhs, rhs) -> {
-      if (lhs.end == rhs.end)
-        return lhs.start - rhs.start;
-      else
-        return lhs.end - rhs.end;
+      return lhs.end == rhs.end ? lhs.begin - rhs.begin : lhs.end - rhs.end;
     });
 
-    for (Variable v : active) {
-      if (v.end >= line)
-        return;
-      setInactive(v);
+    for (Variable var : active) {
+      if (var.end >= currentLine)
+        break;
+      setInactive(var);
     }
   }
 
-  /**
-   * Free one register
-   * 
-   * @return [0]: register index [1]: asm code
-   */
-  private Object[] spillRegister() {
-    ArrayList<Variable> active = new ArrayList<>();
-    for (Integer i : FREE_REG_IDS) {
-      if (regs.get(i) != null)
-        active.add(regs.get(i));
+  private String[] spillRegister() {
+    Variable spill = null;
+    for (Variable var : registers.values()) {
+      if (var != null) {
+        if (spill == null || spill.end < var.end) {
+          spill = var;
+        }
+      }
     }
-    active.sort((lhs, rhs) -> {
-      if (lhs.end == rhs.end)
-        return lhs.start - rhs.start;
-      else
-        return lhs.end - rhs.end;
-    });
 
-    Object[] ret = new Object[2];
-
-    int lastid = active.size() - 1;
-    Variable spill = active.get(lastid);
-    int regid = varRegs.get(spill.address());
+    String reg = spill.reg;
+    String code = opN("sw", reg, String.format("%d(sp)", spill.spOffset));
     setInactive(spill);
-    ret[0] = regid;
-    if (spill.type == VariableType.LOCAL) {
-      ret[1] = String.format("  sw %s, %d(s0)\n", REG_NAMES[regid], -spill.stackoff);
-    } else if (spill.type == VariableType.GLOBAL) {
-      ret[1] = String.format("  sw %s, %s, gp\n", REG_NAMES[regid], spill.name);
-    } else {
-      ret[1] = "";
-    }
 
-    return ret;
+    return new String[] { reg, code };
   }
 
   /**
-   * Simply allocate register but not load.
+   * Allocate new register and load value into it.
    * 
-   * @param ref A reference use to expire old register
+   * If value is a constant, use {@value #CONST_REG}.
+   * Otherwise use {@link #VAR_REGS}
+   * 
+   * If value is already in the register, return that register.
+   * 
+   * @param value
+   * @return [0]: register [1]: asmcode
+   */
+  public String[] allocateLoad(LLVMValueRef value) {
+    if (isConstant(value)) {
+      return new String[] { CONST_REG, opN("li", CONST_REG, String.valueOf(getConstValue(value))) };
+    }
+
+    expireRegisters();
+
+    StringBuilder code = new StringBuilder();
+
+    String reg = findEmptyRegister();
+    if (reg == null) {
+      String[] res = spillRegister();
+      reg = res[0];
+      code.append(res[1]);
+    }
+
+    String name = getName(value);
+    if (isGlobal(value)) {
+      code.append(opN("lw", reg, name));
+    } else {
+      Variable var = vars.get(name);
+      code.append(opN("lw", reg, String.format("%d(sp)", var.spOffset)));
+      setActive(reg, var);
+    }
+
+    return new String[] { reg, code.toString() };
+  }
+
+  /**
+   * Change the owner of the register.
+   * 
+   * This will mark the register as used.
+   * 
+   * @param reg
+   * @param value
+   */
+  public void changeOwn(String reg, LLVMValueRef value) {
+    Variable var = vars.get(getName(value));
+    setActive(reg, var);
+  }
+
+  /**
+   * Allocate new register for a value without loading it.
+   * 
+   * @param value
+   * @return [0]: register [1]: asmcode
+   */
+  public String[] allocateFor(LLVMValueRef value) {
+    expireRegisters();
+
+    String code = "";
+    String reg = findEmptyRegister();
+    if (reg == null) {
+      String[] res = spillRegister();
+      reg = res[0];
+      code = res[1];
+    }
+
+    Variable var = vars.get(getName(value));
+    setActive(reg, var);
+
+    return new String[] { reg, code };
+  }
+
+  /**
+   * Get register in which the value is stored
+   * 
+   * @param value
    * @return
    */
-  public String[] allocate(LLVMValueRef ref) {
-    Variable var = vars.get(ref.address());
-
-    if (var.type == VariableType.CONST) {
-      setActive(var, 4);
-      return new String[] { "tp", "" };
-    }
-
-    if (var.type == VariableType.LABEL)
-      throw new RuntimeException("Cannot allocate for a label.");
-
-    if (isActive(ref))
-      return new String[] { getVarRegister(ref), "" };
-
-    expireRegisters(var.start);
-    Integer regid = getFreeRegister();
-    StringBuilder code = new StringBuilder();
-    if (regid == null) {
-      Object[] res = spillRegister();
-      regid = (int) res[0];
-      code.append((String) res[1]);
-    }
-
-    setActive(var, regid);
-    return new String[] { REG_NAMES[regid], code.toString() };
+  public String getRegister(LLVMValueRef value) {
+    return vars.get(getName(value)).reg;
   }
 
-  public String[] allocateLoad(LLVMValueRef ref) {
-    Variable var = vars.get(ref.address());
-
-    if (var.type == VariableType.CONST) {
-      setActive(var, 4);
-      long value = LLVMConstIntGetSExtValue(var.ref);
-      return new String[] { "tp", String.format("  li tp, %d\n", value) };
-    }
-
-    if (var.type == VariableType.LABEL)
-      throw new RuntimeException("Cannot allocate for a label.");
-
-    if (isActive(ref))
-      return new String[] { getVarRegister(ref), "" };
-
-    expireRegisters(var.start);
-    Integer regid = getFreeRegister();
-    StringBuilder code = new StringBuilder();
-    if (regid == null) {
-      Object[] res = spillRegister();
-      regid = (int) res[0];
-      code.append((String) res[1]);
-    }
-
-    setActive(var, regid);
-    if (var.type == VariableType.LOCAL) {
-      code.append(String.format("  lw %s, %d(s0)\n", REG_NAMES[regid], -var.stackoff));
-    } else {
-      code.append(String.format("  lw %s, %s\n", REG_NAMES[regid], var.name));
-    }
-
-    return new String[] { REG_NAMES[regid], code.toString() };
-  }
-
-  private Integer findRegid(String regname) {
-    for (int i = 0; i < regs.size(); i++) {
-      if (REG_NAMES[i].equals(regname))
-        return i;
-    }
-    return null;
-  }
-
-  public void setOwn(String regname, LLVMValueRef value) {
-    Integer regid = findRegid(regname);
-    Variable curAcitve = regs.get(regid);
-    setInactive(curAcitve);
-    Variable toActive = vars.get(value.address());
-    setActive(toActive, regid);
+  public void setLine(int line) {
+    currentLine = line;
   }
 
 }
