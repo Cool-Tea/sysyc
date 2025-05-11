@@ -54,8 +54,8 @@ $(OUT_DIR)/%.cus: $(TEST_DIR)/%.sy
 test-ir: compile $(EXECS) $(STDEXECS)
 	@for t in $(subst .cus,,$(EXECS)); do $(WORK_DIR)/script/check.sh $$t.cus $$t.std; done
 
-test-asm: compile $(OUTFILES)
-	@for t in $(subst .cus,,$(subst .sy,.out, $(TESTFILES))); do $(WORK_DIR)/script/check.sh "java -jar $(WORK_DIR)/script/rars.jar $(OUT_DIR)/$$t ic" "java -jar $(WORK_DIR)/script/rars.jar $(TEST_DIR)/$$t ic"; done
+test-asm: compile $(OUTFILES) $(STDEXECS)
+	@for t in $(subst .std,,$(STDEXECS)); do $(WORK_DIR)/script/check.sh "java -jar $(WORK_DIR)/script/rars.jar $(OUT_DIR)/$$t.out ic" $$t.std; done
 
 clean:
 	@rm -f src/*.tokens
