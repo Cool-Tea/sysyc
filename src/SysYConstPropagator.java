@@ -88,7 +88,6 @@ public class SysYConstPropagator extends SysYOptimizer {
     for (LLVMBasicBlockRef block = LLVMGetFirstBasicBlock(func); block != null; block = LLVMGetNextBasicBlock(
         block)) {
       HashMap<String, LLVMValueRef> constMap = new HashMap<>();
-      HashMap<String, Integer> storeMap = new HashMap<>();
 
       LLVMValueRef nextInst = null;
       for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = nextInst) {
@@ -100,7 +99,6 @@ public class SysYConstPropagator extends SysYOptimizer {
           LLVMValueRef target = LLVMGetOperand(inst, 1);
 
           String name = getName(target);
-          storeMap.put(name, storeMap.getOrDefault(name, 0) + 1);
           if (isGlobal(target)) {
             globlConstMap.put(name, null);
           } else {
@@ -126,22 +124,6 @@ public class SysYConstPropagator extends SysYOptimizer {
           constMap.put(getName(inst), constVal);
           LLVMReplaceAllUsesWith(inst, constVal);
           LLVMInstructionEraseFromParent(inst);
-        }
-      }
-
-      // Remove extra store
-      for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = nextInst) {
-        nextInst = LLVMGetNextInstruction(inst);
-
-        int opcode = LLVMGetInstructionOpcode(inst);
-        if (opcode == LLVMStore) {
-          LLVMValueRef target = LLVMGetOperand(inst, 1);
-          String name = getName(target);
-          int rest = storeMap.get(name);
-          if (rest > 1) {
-            LLVMInstructionEraseFromParent(inst);
-            storeMap.put(name, rest - 1);
-          }
         }
       }
     }
