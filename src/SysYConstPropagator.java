@@ -36,10 +36,10 @@ public class SysYConstPropagator extends SysYOptimizer {
   private static boolean isFoldable(LLVMValueRef inst) {
     int opcode = LLVMGetInstructionOpcode(inst);
     switch (opcode) {
-      case LLVMZExt: {
-        LLVMValueRef val = LLVMGetOperand(inst, 0);
-        return isConstant(val);
-      }
+      // case LLVMZExt: {
+      // LLVMValueRef val = LLVMGetOperand(inst, 0);
+      // return isConstant(val);
+      // }
       case LLVMAdd:
       case LLVMSub:
       case LLVMMul:

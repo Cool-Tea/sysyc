@@ -41,13 +41,13 @@ public class Main {
 
     SysYCodeGenerator generator = new SysYCodeGenerator();
     generator.visit(parseTree);
-    // System.out.println("=== Before ===");
-    // generator.printModule();
+    System.out.println("=== Before ===");
+    generator.printModule();
 
     SysYOptimizer optimizer = new SysYConstPropagator(generator.getModule());
     optimizer.optimize();
-    // System.out.println("=== After ===");
-    // optimizer.printModule();
+    System.out.println("=== After ===");
+    optimizer.printModule();
 
     SysYAssembler assembler = new SysYAssembler(optimizer.getModule());
     assembler.assemble();
