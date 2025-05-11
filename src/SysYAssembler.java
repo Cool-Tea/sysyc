@@ -189,7 +189,9 @@ public class SysYAssembler {
   private void asmZExt(LLVMValueRef inst) {
     LLVMValueRef to = inst;
     LLVMValueRef from = LLVMGetOperand(inst, 0);
-    allocator.changeOwn(allocator.getRegister(from), to);
+    String[] res = allocator.allocateLoad(from);
+    asmBuffer.append(res[1]);
+    allocator.changeOwn(res[0], to);
   }
 
   private void asmBr(LLVMValueRef inst) {
@@ -205,7 +207,10 @@ public class SysYAssembler {
       String elzeName = LLVMGetBasicBlockName(elze).getString();
       String thenName = LLVMGetBasicBlockName(then).getString();
 
-      opN("beqz", allocator.getRegister(cond), elzeName);
+      String[] res = allocator.allocateLoad(cond);
+      asmBuffer.append(res[1]);
+
+      opN("beqz", res[0], elzeName);
       opN("j", thenName);
     }
   }
