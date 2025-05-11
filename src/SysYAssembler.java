@@ -19,6 +19,7 @@ public class SysYAssembler {
   public void save(String filePath) {
     Path path = Path.of(filePath);
     try (BufferedWriter writer = Files.newBufferedWriter(path, StandardOpenOption.CREATE,
+        StandardOpenOption.TRUNCATE_EXISTING,
         StandardOpenOption.WRITE)) {
       writer.write(asmBuffer.toString());
     } catch (IOException e) {
