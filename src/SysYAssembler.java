@@ -169,7 +169,7 @@ public class SysYAssembler {
 
       case LLVMIntSGE:
         opN("slt", tres[0], lres[0], rres[0]);
-        opN("xori", tres[0], "1");
+        opN("xori", tres[0], tres[0], "1");
         break;
 
       case LLVMIntSLT:
@@ -178,7 +178,7 @@ public class SysYAssembler {
 
       case LLVMIntSLE:
         opN("slt", tres[0], rres[0], lres[0]);
-        opN("xori", tres[0], "1");
+        opN("xori", tres[0], tres[0], "1");
         break;
 
       default:
