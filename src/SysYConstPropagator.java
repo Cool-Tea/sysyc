@@ -36,12 +36,17 @@ public class SysYConstPropagator extends SysYOptimizer {
   private static boolean isFoldable(LLVMValueRef inst) {
     int opcode = LLVMGetInstructionOpcode(inst);
     switch (opcode) {
+      case LLVMZExt: {
+        LLVMValueRef val = LLVMGetOperand(inst, 0);
+        return isConstant(val);
+      }
       case LLVMAdd:
       case LLVMSub:
       case LLVMMul:
       case LLVMSDiv:
       case LLVMSRem:
-      case LLVMXor: {
+      case LLVMXor:
+      case LLVMICmp: {
         LLVMValueRef lhs = LLVMGetOperand(inst, 0);
         LLVMValueRef rhs = LLVMGetOperand(inst, 1);
         return isConstant(lhs) && isConstant(rhs);
@@ -52,6 +57,14 @@ public class SysYConstPropagator extends SysYOptimizer {
   }
 
   private static LLVMValueRef foldInstruction(LLVMValueRef inst) {
+    int opcode = LLVMGetInstructionOpcode(inst);
+
+    if (opcode == LLVMZExt) {
+      LLVMValueRef opr = LLVMGetOperand(inst, 0);
+      long val = LLVMConstIntGetZExtValue(opr);
+      return LLVMConstInt(LLVMInt32Type(), val, 0);
+    }
+
     LLVMValueRef lhs = LLVMGetOperand(inst, 0);
     LLVMValueRef rhs = LLVMGetOperand(inst, 1);
 
@@ -59,7 +72,6 @@ public class SysYConstPropagator extends SysYOptimizer {
     long rval = LLVMConstIntGetSExtValue(rhs);
     long result = 0;
 
-    int opcode = LLVMGetInstructionOpcode(inst);
     switch (opcode) {
       case LLVMAdd:
         result = lval + rval;
@@ -79,6 +91,30 @@ public class SysYConstPropagator extends SysYOptimizer {
       case LLVMXor:
         result = lval ^ rval;
         break;
+      case LLVMICmp: {
+        int pred = LLVMGetICmpPredicate(inst);
+        switch (pred) {
+          case LLVMIntEQ:
+            result = lval == rval ? 1 : 0;
+            break;
+          case LLVMIntNE:
+            result = lval != rval ? 1 : 0;
+            break;
+          case LLVMIntSLT:
+            result = lval < rval ? 1 : 0;
+            break;
+          case LLVMIntSLE:
+            result = lval <= rval ? 1 : 0;
+            break;
+          case LLVMIntSGT:
+            result = lval > rval ? 1 : 0;
+            break;
+          case LLVMIntSGE:
+            result = lval >= rval ? 1 : 0;
+            break;
+        }
+        break;
+      }
     }
 
     return LLVMConstInt(LLVMInt32Type(), result, 1);
@@ -88,6 +124,7 @@ public class SysYConstPropagator extends SysYOptimizer {
     for (LLVMBasicBlockRef block = LLVMGetFirstBasicBlock(func); block != null; block = LLVMGetNextBasicBlock(
         block)) {
       HashMap<String, LLVMValueRef> constMap = new HashMap<>();
+      HashMap<String, Integer> storeMap = new HashMap<>();
 
       LLVMValueRef nextInst = null;
       for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = nextInst) {
@@ -99,6 +136,7 @@ public class SysYConstPropagator extends SysYOptimizer {
           LLVMValueRef target = LLVMGetOperand(inst, 1);
 
           String name = getName(target);
+          storeMap.put(name, storeMap.getOrDefault(name, 0) + 1);
           if (isGlobal(target)) {
             globlConstMap.put(name, null);
           } else {
@@ -124,6 +162,22 @@ public class SysYConstPropagator extends SysYOptimizer {
           constMap.put(getName(inst), constVal);
           LLVMReplaceAllUsesWith(inst, constVal);
           LLVMInstructionEraseFromParent(inst);
+        }
+      }
+
+      // Remove extra store
+      for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = nextInst) {
+        nextInst = LLVMGetNextInstruction(inst);
+
+        int opcode = LLVMGetInstructionOpcode(inst);
+        if (opcode == LLVMStore) {
+          LLVMValueRef target = LLVMGetOperand(inst, 1);
+          String name = getName(target);
+          int rest = storeMap.get(name);
+          if (rest > 1) {
+            LLVMInstructionEraseFromParent(inst);
+            storeMap.put(name, rest - 1);
+          }
         }
       }
     }
