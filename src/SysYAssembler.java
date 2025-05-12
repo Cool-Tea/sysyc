@@ -129,7 +129,7 @@ public class SysYAssembler {
     } else {
       String[] tres = allocator.allocateLoad(target);
       asmBuffer.append(tres[1]);
-      opN("mv", res[0], tres[1]);
+      opN("mv", res[0], tres[0]);
     }
   }
 
