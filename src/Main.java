@@ -49,7 +49,7 @@ public class Main {
     SysYOptimizer dce = new SysYDeadCodeEliminator(cp.getModule());
     dce.optimize();
     // System.out.println("=== After ===");
-    // dce.printModule();
+    dce.printModule();
 
     SysYAssembler assembler = new SysYAssembler(dce.getModule());
     assembler.assemble();
