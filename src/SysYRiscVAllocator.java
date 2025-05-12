@@ -4,6 +4,7 @@ import static org.bytedeco.llvm.global.LLVM.*;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.Queue;
 import java.util.TreeSet;
@@ -82,8 +83,15 @@ public class SysYRiscVAllocator {
 
   private static HashMap<String, Segment> collectVariable(LLVMValueRef func) {
     HashMap<String, Segment> ret = new HashMap<>();
+    HashMap<LLVMBasicBlockRef, HashSet<String>> whilePatch = new HashMap<>();
+    HashMap<LLVMBasicBlockRef, Integer> blockStart = new HashMap<>();
+
     int line = 0;
     for (LLVMBasicBlockRef block = LLVMGetFirstBasicBlock(func); block != null; block = LLVMGetNextBasicBlock(block)) {
+      int blockStartLine = line;
+      blockStart.put(block, blockStartLine);
+      String blockName = LLVMGetBasicBlockName(block).getString();
+
       for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = LLVMGetNextInstruction(inst)) {
         line++;
 
@@ -99,8 +107,27 @@ public class SysYRiscVAllocator {
           if (isLocal(opr)) {
             Segment var = ret.get(getName(opr));
             var.end = line;
+
+            if (var.begin < blockStartLine && blockName.startsWith("while.cond")) {
+              HashSet<String> s = whilePatch.getOrDefault(block, new HashSet<>());
+              s.add(getName(opr));
+              whilePatch.put(block, s);
+            }
           }
         }
+      }
+    }
+
+    for (var entry : whilePatch.entrySet()) {
+      LLVMBasicBlockRef block = entry.getKey();
+      LLVMValueRef inst = LLVMGetLastInstruction(block);
+      LLVMBasicBlockRef end = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 1));
+      var patchList = entry.getValue();
+      int startLine = blockStart.get(end);
+      for (String name : patchList) {
+        Segment seg = ret.get(name);
+        if (seg.end < startLine)
+          seg.end = startLine;
       }
     }
 
