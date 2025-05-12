@@ -166,20 +166,21 @@ public class SysYConstPropagator extends SysYOptimizer {
       }
 
       // Remove extra store
-      for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = nextInst) {
-        nextInst = LLVMGetNextInstruction(inst);
+      // for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst =
+      // nextInst) {
+      // nextInst = LLVMGetNextInstruction(inst);
 
-        int opcode = LLVMGetInstructionOpcode(inst);
-        if (opcode == LLVMStore) {
-          LLVMValueRef target = LLVMGetOperand(inst, 1);
-          String name = getName(target);
-          int rest = storeMap.get(name);
-          if (rest > 1) {
-            LLVMInstructionEraseFromParent(inst);
-            storeMap.put(name, rest - 1);
-          }
-        }
-      }
+      // int opcode = LLVMGetInstructionOpcode(inst);
+      // if (opcode == LLVMStore) {
+      // LLVMValueRef target = LLVMGetOperand(inst, 1);
+      // String name = getName(target);
+      // int rest = storeMap.get(name);
+      // if (rest > 1) {
+      // LLVMInstructionEraseFromParent(inst);
+      // storeMap.put(name, rest - 1);
+      // }
+      // }
+      // }
     }
   }
 

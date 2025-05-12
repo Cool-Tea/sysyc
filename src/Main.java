@@ -46,7 +46,7 @@ public class Main {
     SysYOptimizer cp = new SysYConstPropagator(generator.getModule());
     cp.optimize();
     // System.out.println("=== Before ===");
-    // generator.printModule();
+    // cp.printModule();
 
     // SysYOptimizer dce = new SysYDeadCodeEliminator(cp.getModule());
     // dce.optimize();
