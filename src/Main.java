@@ -41,17 +41,19 @@ public class Main {
 
     SysYCodeGenerator generator = new SysYCodeGenerator();
     generator.visit(parseTree);
+    // generator.printModule();
+
     SysYOptimizer cp = new SysYConstPropagator(generator.getModule());
     cp.optimize();
     // System.out.println("=== Before ===");
     // generator.printModule();
 
-    SysYOptimizer dce = new SysYDeadCodeEliminator(cp.getModule());
-    dce.optimize();
+    // SysYOptimizer dce = new SysYDeadCodeEliminator(cp.getModule());
+    // dce.optimize();
     // System.out.println("=== After ===");
     // dce.printModule();
 
-    SysYAssembler assembler = new SysYAssembler(dce.getModule());
+    SysYAssembler assembler = new SysYAssembler(cp.getModule());
     assembler.assemble();
     assembler.save(args[1]);
   }

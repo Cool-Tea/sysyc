@@ -183,6 +183,7 @@ public class SysYRiscVAllocator {
 
   private void spillAtIntervals(Variable interval, TreeSet<Variable> active) {
     var spill = active.last();
+    interval.stackId = stackSize++;
     if (spill.lifetime.end > interval.lifetime.end) {
       interval.reg = spill.reg;
       spill.stackId = stackSize++;
@@ -190,7 +191,6 @@ public class SysYRiscVAllocator {
       active.add(interval);
     } else {
       interval.reg = TEMP_REG;
-      interval.stackId = stackSize++;
     }
   }
 
@@ -267,8 +267,8 @@ public class SysYRiscVAllocator {
       if (local.reg.equals(TEMP_REG) || local.lifetime.begin > currentLine) {
         code.append(opN("lw", local.reg, String.format("%d(sp)", getSpOffset(local.stackId))));
       }
+      regs.put(local.reg, local);
     }
-    regs.put(local.reg, local);
 
     return new String[] { local.reg, code.toString() };
   }
