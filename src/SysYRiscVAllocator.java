@@ -145,7 +145,7 @@ public class SysYRiscVAllocator {
     ArrayList<Variable> toBeRemoved = new ArrayList<>();
     for (var j : active) {
       if (j.lifetime.end >= interval.lifetime.begin)
-        return;
+        break;
       toBeRemoved.add(j);
       availReg.add(j.reg);
     }
