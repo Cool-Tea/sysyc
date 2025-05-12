@@ -19,15 +19,17 @@ public class SysYRiscVAllocator {
   };
 
   public static final String[] VAR_REGS = {
-      "ra", "tp", "t2", "s0", "s1", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "s2", "s3", "s4", "s5",
+      "ra", "tp", "s0", "s1", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "s2", "s3", "s4", "s5",
       "s6", "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6"
   };
 
   public static final String STACK_REG = "sp";
 
+  public static final String CONST_REG = "t0";
+
   public static final String GLOBL_REG = "t1";
 
-  public static final String CONST_REG = "t0";
+  public static final String TEMP_REG = "t2";
 
   static class Segment {
     public int begin;
@@ -160,7 +162,7 @@ public class SysYRiscVAllocator {
       active.remove(spill);
       active.add(interval);
     } else {
-      interval.reg = null;
+      interval.reg = TEMP_REG;
       interval.stackId = stackSize++;
     }
   }
@@ -213,8 +215,6 @@ public class SysYRiscVAllocator {
    * If value is a local, use {@link #VAR_REGS}
    * 
    * If value is in register, use that register
-   * Otherwise:
-   * If value's lifetime start at
    * 
    * @param value
    * @return
@@ -237,7 +237,7 @@ public class SysYRiscVAllocator {
       if (prev != null && prev.lifetime.end > currentLine) {
         code.append(opN("sw", prev.reg, String.format("%d(sp)", getSpOffset(prev.stackId))));
       }
-      if (local.lifetime.begin > currentLine) {
+      if (local.reg.equals(TEMP_REG) || local.lifetime.begin > currentLine) {
         code.append(opN("lw", local.reg, String.format("%d(sp)", getSpOffset(local.stackId))));
       }
       regs.put(name, local);
