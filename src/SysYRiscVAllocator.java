@@ -140,11 +140,15 @@ public class SysYRiscVAllocator {
   }
 
   private static void expireOldIntervals(Variable interval, TreeSet<Variable> active, Queue<String> availReg) {
+    ArrayList<Variable> toBeRemoved = new ArrayList<>();
     for (var j : active) {
       if (j.lifetime.end >= interval.lifetime.begin)
         return;
-      active.remove(j);
+      toBeRemoved.add(j);
       availReg.add(j.reg);
+    }
+    for (var j : toBeRemoved) {
+      active.remove(j);
     }
   }
 
