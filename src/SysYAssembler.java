@@ -127,7 +127,9 @@ public class SysYAssembler {
     if (SysYRiscVAllocator.isGlobal(target)) {
       opN("sw", res[0], targetName, "gp");
     } else {
-      opN("sw", res[0], String.format("%d(sp)", allocator.getStackOffset(target)));
+      String[] tres = allocator.allocateLoad(target);
+      asmBuffer.append(tres[1]);
+      opN("mv", res[0], tres[1]);
     }
   }
 
