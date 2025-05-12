@@ -121,13 +121,13 @@ public class SysYAssembler {
     LLVMValueRef target = LLVMGetOperand(inst, 1);
     String targetName = getName(target);
 
-    String[] res = allocator.allocateLoad(value);
+    String[] res = allocator.allocate(value);
     asmBuffer.append(res[1]);
 
     if (SysYRiscVAllocator.isGlobal(target)) {
       opN("sw", res[0], targetName, "gp");
     } else {
-      String[] tres = allocator.allocateLoad(target);
+      String[] tres = allocator.allocate(target);
       asmBuffer.append(tres[1]);
       opN("mv", res[0], tres[0]);
     }
@@ -137,9 +137,13 @@ public class SysYAssembler {
     LLVMValueRef to = inst;
     LLVMValueRef from = LLVMGetOperand(inst, 0);
 
-    String[] res = allocator.allocateLoad(from);
-    asmBuffer.append(res[1]);
-    allocator.changeOwn(res[0], to);
+    String[] fres = allocator.allocate(from);
+    asmBuffer.append(fres[1]);
+
+    String[] tres = allocator.allocate(to);
+    asmBuffer.append(tres[1]);
+
+    opN("mv", tres[0], fres[0]);
   }
 
   private void asmIcmp(LLVMValueRef inst) {
@@ -147,9 +151,9 @@ public class SysYAssembler {
     LLVMValueRef lhs = LLVMGetOperand(inst, 0);
     LLVMValueRef rhs = LLVMGetOperand(inst, 1);
 
-    String[] lres = allocator.allocateLoad(lhs);
-    String[] rres = allocator.allocateLoad(rhs);
-    String[] tres = allocator.allocateFor(to);
+    String[] lres = allocator.allocate(lhs);
+    String[] rres = allocator.allocate(rhs);
+    String[] tres = allocator.allocate(to);
 
     asmBuffer.append(lres[1]).append(rres[1]).append(tres[1]);
 
@@ -191,9 +195,13 @@ public class SysYAssembler {
   private void asmZExt(LLVMValueRef inst) {
     LLVMValueRef to = inst;
     LLVMValueRef from = LLVMGetOperand(inst, 0);
-    String[] res = allocator.allocateLoad(from);
-    asmBuffer.append(res[1]);
-    allocator.changeOwn(res[0], to);
+    String[] fres = allocator.allocate(from);
+    asmBuffer.append(fres[1]);
+
+    String[] tres = allocator.allocate(to);
+    asmBuffer.append(tres[1]);
+
+    opN("mv", tres[0], fres[0]);
   }
 
   private void asmBr(LLVMValueRef inst) {
@@ -209,7 +217,7 @@ public class SysYAssembler {
       String elzeName = LLVMGetBasicBlockName(elze).getString();
       String thenName = LLVMGetBasicBlockName(then).getString();
 
-      String[] res = allocator.allocateLoad(cond);
+      String[] res = allocator.allocate(cond);
       asmBuffer.append(res[1]);
 
       opN("beqz", res[0], elzeName);
@@ -222,9 +230,9 @@ public class SysYAssembler {
     LLVMValueRef lhs = LLVMGetOperand(inst, 0);
     LLVMValueRef rhs = LLVMGetOperand(inst, 1);
 
-    String[] lres = allocator.allocateLoad(lhs);
-    String[] rres = allocator.allocateLoad(rhs);
-    String[] tres = allocator.allocateFor(to);
+    String[] lres = allocator.allocate(lhs);
+    String[] rres = allocator.allocate(rhs);
+    String[] tres = allocator.allocate(to);
 
     asmBuffer.append(lres[1]).append(rres[1]).append(tres[1]);
 
@@ -261,7 +269,7 @@ public class SysYAssembler {
 
   private void asmReturn(LLVMValueRef inst) {
     LLVMValueRef value = LLVMGetOperand(inst, 0);
-    String[] res = allocator.allocateLoad(value);
+    String[] res = allocator.allocate(value);
     asmBuffer.append(res[1]);
     opN("mv", "a0", res[0]);
     opN("addi", "sp", "sp", String.valueOf(allocator.getStackSize()));
