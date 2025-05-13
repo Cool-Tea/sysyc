@@ -159,6 +159,7 @@ public class SysYRiscVAllocator {
 
     for (var interval : intervals) {
       expireOldIntervals(interval, active, availReg);
+      interval.stackId = stackSize++;
       if (availReg.isEmpty()) {
         spillAtIntervals(interval, active);
       } else {
@@ -195,12 +196,10 @@ public class SysYRiscVAllocator {
     if (spill.lifetime.end > interval.lifetime.end) {
       interval.reg = spill.reg;
       interval.other = spill;
-      spill.stackId = stackSize++;
       active.remove(spill);
       active.add(interval);
     } else {
       interval.reg = TEMP_REG;
-      interval.stackId = stackSize++;
     }
   }
 
