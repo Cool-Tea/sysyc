@@ -278,8 +278,8 @@ public class SysYRiscVAllocator {
         code.append(opN("lw", local.reg, String.format("%d(sp)", getSpOffset(local.stackId))));
       }
       regs.put(local.reg, local);
-      varStates.put(name, 1);
     }
+    varStates.put(name, 1);
 
     return new String[] { local.reg, code.toString() };
   }

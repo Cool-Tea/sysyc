@@ -41,7 +41,7 @@ public class Main {
 
     SysYCodeGenerator generator = new SysYCodeGenerator();
     generator.visit(parseTree);
-    generator.printModule();
+    // generator.printModule();
 
     // SysYOptimizer cp = new SysYConstPropagator(generator.getModule());
     // cp.optimize();
