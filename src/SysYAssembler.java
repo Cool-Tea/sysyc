@@ -62,14 +62,12 @@ public class SysYAssembler {
     asmBuffer.append("  .text\n").append("  .global ").append(funcName).append("\n").append(funcName).append(":\n");
     opN("addi", "sp", "sp", String.valueOf(-allocator.getStackSize()));
 
-    int line = 0;
     for (LLVMBasicBlockRef block = LLVMGetFirstBasicBlock(func); block != null; block = LLVMGetNextBasicBlock(block)) {
       String blockName = LLVMGetBasicBlockName(block).getString();
       asmBuffer.append(blockName).append(":\n");
 
       for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = LLVMGetNextInstruction(inst)) {
-        line++;
-        allocator.setLine(line);
+        allocator.setCurrentInstruction(inst);
 
         int opcode = LLVMGetInstructionOpcode(inst);
         switch (opcode) {

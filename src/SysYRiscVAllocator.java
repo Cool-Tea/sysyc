@@ -49,7 +49,10 @@ public class SysYRiscVAllocator {
     }
   }
 
+  private HashMap<LLVMValueRef, Integer> instId;
+  private ArrayList<LLVMValueRef> insts;
   private HashMap<String, Segment> blockRange;
+
   private HashMap<String, Variable> vars;
   private HashMap<String, Variable> regs = new HashMap<>();
   private HashMap<String, Integer> varStates;
@@ -63,6 +66,9 @@ public class SysYRiscVAllocator {
   }
 
   public void scanFunction(LLVMValueRef func) {
+    // Make instruction index
+    makeInstIndex(func);
+
     // Collect informations
     collectInfos(func);
 
@@ -73,62 +79,94 @@ public class SysYRiscVAllocator {
       stackSize = (stackSize / 16 + 1) * 16;
   }
 
+  private void visitBB(LLVMBasicBlockRef block) {
+    int start = currentLine;
+    for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = LLVMGetNextInstruction(inst)) {
+      instId.put(inst, currentLine);
+      insts.add(inst);
+      currentLine++;
+    }
+    int end = currentLine - 1;
+    String blockName = getName(block);
+    blockRange.put(blockName, new Segment(start, end));
+
+    LLVMValueRef term = LLVMGetLastInstruction(block);
+    int opnum = LLVMGetNumOperands(term);
+    if (opnum == 1) {
+      LLVMBasicBlockRef next = LLVMValueAsBasicBlock(LLVMGetOperand(term, 0));
+      if (!blockRange.containsKey(getName(next)))
+        visitBB(next);
+    } else {
+      LLVMBasicBlockRef elze = LLVMValueAsBasicBlock(LLVMGetOperand(term, 1));
+      LLVMBasicBlockRef then = LLVMValueAsBasicBlock(LLVMGetOperand(term, 2));
+      if (!blockRange.containsKey(getName(then)))
+        visitBB(then);
+      if (!blockRange.containsKey(getName(elze)))
+        visitBB(elze);
+    }
+  }
+
+  private void makeInstIndex(LLVMValueRef func) {
+    instId = new HashMap<>();
+    insts = new ArrayList<>();
+    blockRange = new HashMap<>();
+
+    currentLine = 1;
+    LLVMBasicBlockRef block = LLVMGetFirstBasicBlock(func);
+    visitBB(block);
+  }
+
   private void collectInfos(LLVMValueRef func) {
     vars = new HashMap<>();
     varStates = new HashMap<>();
-    blockRange = new HashMap<>();
-    HashMap<LLVMBasicBlockRef, HashSet<String>> whilePatch = new HashMap<>();
+    // HashMap<LLVMBasicBlockRef, HashSet<String>> whilePatch = new HashMap<>();
 
-    int line = 1;
-    for (LLVMBasicBlockRef block = LLVMGetFirstBasicBlock(func); block != null; block = LLVMGetNextBasicBlock(block)) {
-      int blockStartLine = line;
-      String blockName = getName(block);
+    currentLine = 1;
+    for (LLVMValueRef inst : insts) {
+      // Segment range = getCurrentBlockRange();
+      // String blockName = getCurrentBlockName();
 
-      for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = LLVMGetNextInstruction(inst)) {
-        if (hasResult(inst)) {
-          String name = getName(inst);
-          Segment seg = new Segment(line, line);
-          Variable var = new Variable(name, seg);
-          vars.put(name, var);
-          varStates.put(name, 0);
-        }
-
-        int opnum = LLVMGetNumOperands(inst);
-        for (int i = 0; i < opnum; i++) {
-          LLVMValueRef opr = LLVMGetOperand(inst, i);
-          if (isLocal(opr)) {
-            Segment lifetime = vars.get(getName(opr)).lifetime;
-            lifetime.end = line;
-
-            if (lifetime.begin < blockStartLine && blockName.startsWith("while.cond")) {
-              HashSet<String> s = whilePatch.getOrDefault(block, new HashSet<>());
-              s.add(getName(opr));
-              whilePatch.put(block, s);
-            }
-          }
-        }
-
-        line++;
+      if (hasResult(inst)) {
+        String name = getName(inst);
+        Segment seg = new Segment(currentLine, currentLine);
+        Variable var = new Variable(name, seg);
+        vars.put(name, var);
+        varStates.put(name, 0);
       }
 
-      int blockEndLine = line - 1;
-      blockRange.put(blockName, new Segment(blockStartLine, blockEndLine));
+      int opnum = LLVMGetNumOperands(inst);
+      for (int i = 0; i < opnum; i++) {
+        LLVMValueRef opr = LLVMGetOperand(inst, i);
+        if (isLocal(opr)) {
+          Segment lifetime = vars.get(getName(opr)).lifetime;
+          lifetime.end = currentLine;
+
+          // if (lifetime.begin < range.begin && blockName.startsWith("while.cond")) {
+          // HashSet<String> s = whilePatch.getOrDefault(block, new HashSet<>());
+          // s.add(getName(opr));
+          // whilePatch.put(block, s);
+          // }
+        }
+      }
+
+      currentLine++;
     }
 
-    for (var entry : whilePatch.entrySet()) {
-      LLVMBasicBlockRef block = entry.getKey();
-      LLVMValueRef inst = LLVMGetLastInstruction(block);
-      LLVMBasicBlockRef end = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 1));
-      LLVMBasicBlockRef body = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 2));
-      int startLine = Math.max(blockRange.get(getName(end)).begin,
-          blockRange.get(getName(body)).end);
-      var patchList = entry.getValue();
-      for (String name : patchList) {
-        Segment seg = vars.get(name).lifetime;
-        if (seg.end < startLine)
-          seg.end = startLine;
-      }
-    }
+    // for (
+    // var entry : whilePatch.entrySet()) {
+    // LLVMBasicBlockRef block = entry.getKey();
+    // LLVMValueRef inst = LLVMGetLastInstruction(block);
+    // LLVMBasicBlockRef end = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 1));
+    // LLVMBasicBlockRef body = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 2));
+    // int startLine = Math.max(blockRange.get(getName(end)).begin,
+    // blockRange.get(getName(body)).end);
+    // var patchList = entry.getValue();
+    // for (String name : patchList) {
+    // Segment seg = vars.get(name).lifetime;
+    // if (seg.end < startLine)
+    // seg.end = startLine;
+    // }
+    // }
   }
 
   private void allocateVariable() {
@@ -257,7 +295,7 @@ public class SysYRiscVAllocator {
    */
   public String[] allocate(LLVMValueRef value) {
     if (isConstant(value)) {
-      long v = LLVMConstIntGetSExtValue(value);
+      long v = getConstValue(value);
       return new String[] { CONST_REG, opN("li", CONST_REG, String.valueOf(v)) };
     }
 
@@ -313,11 +351,21 @@ public class SysYRiscVAllocator {
     return null;
   }
 
+  private String getCurrentBlockName() {
+    for (var entry : blockRange.entrySet()) {
+      Segment seg = entry.getValue();
+      if (seg.begin <= currentLine && currentLine <= seg.end) {
+        return entry.getKey();
+      }
+    }
+    return null;
+  }
+
   private int getSpOffset(int stackId) {
     return stackSize - stackId * 4;
   }
 
-  public void setLine(int line) {
-    currentLine = line;
+  public void setCurrentInstruction(LLVMValueRef inst) {
+    currentLine = instId.get(inst);
   }
 }
