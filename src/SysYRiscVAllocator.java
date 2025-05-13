@@ -1,13 +1,7 @@
 import org.bytedeco.llvm.LLVM.*;
 import static org.bytedeco.llvm.global.LLVM.*;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedList;
-import java.util.Queue;
-import java.util.TreeSet;
+import java.util.*;
 
 public class SysYRiscVAllocator {
   public static final String[] ALL_REGS = {
@@ -55,9 +49,9 @@ public class SysYRiscVAllocator {
     }
   }
 
-  private HashMap<String, Variable> vars = new HashMap<>();
+  private HashMap<String, Variable> vars;
   private HashMap<String, Variable> regs = new HashMap<>();
-  private HashMap<String, Integer> varStates = new HashMap<>();
+  private HashMap<String, Integer> varStates;
   private int currentLine = 0;
   private int stackSize = 0;
 
@@ -68,14 +62,8 @@ public class SysYRiscVAllocator {
   }
 
   public void scanFunction(LLVMValueRef func) {
-    vars.clear();
-
-    // Collect lifetime
-    var lifetimes = collectVariable(func);
-    for (var entry : lifetimes.entrySet()) {
-      vars.put(entry.getKey(), new Variable(entry.getKey(), entry.getValue()));
-      varStates.put(entry.getKey(), 0);
-    }
+    // Collect informations
+    collectInfos(func);
 
     // Allocate register
     allocateVariable();
@@ -84,57 +72,38 @@ public class SysYRiscVAllocator {
       stackSize = (stackSize / 16 + 1) * 16;
   }
 
-  private static HashMap<String, Segment> collectVariable(LLVMValueRef func) {
-    HashMap<String, Segment> ret = new HashMap<>();
-    HashMap<LLVMBasicBlockRef, HashSet<String>> whilePatch = new HashMap<>();
-    HashMap<LLVMBasicBlockRef, Integer> blockStart = new HashMap<>();
+  private void collectInfos(LLVMValueRef func) {
+    vars = new HashMap<>();
+    varStates = new HashMap<>();
 
-    int line = 0;
+    int line = 1;
     for (LLVMBasicBlockRef block = LLVMGetFirstBasicBlock(func); block != null; block = LLVMGetNextBasicBlock(block)) {
-      int blockStartLine = line;
-      blockStart.put(block, blockStartLine);
-      String blockName = LLVMGetBasicBlockName(block).getString();
+      // int blockStartLine = line;
+      // String blockName = getName(block);
 
       for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = LLVMGetNextInstruction(inst)) {
-        line++;
-
         if (hasResult(inst)) {
           String name = getName(inst);
           Segment seg = new Segment(line, line);
-          ret.put(name, seg);
+          Variable var = new Variable(name, seg);
+          vars.put(name, var);
+          varStates.put(name, 0);
         }
 
         int opnum = LLVMGetNumOperands(inst);
         for (int i = 0; i < opnum; i++) {
           LLVMValueRef opr = LLVMGetOperand(inst, i);
           if (isLocal(opr)) {
-            Segment var = ret.get(getName(opr));
-            var.end = line;
-
-            if (var.begin < blockStartLine && blockName.startsWith("while.cond")) {
-              HashSet<String> s = whilePatch.getOrDefault(block, new HashSet<>());
-              s.add(getName(opr));
-              whilePatch.put(block, s);
-            }
+            Segment lifetime = vars.get(getName(opr)).lifetime;
+            lifetime.end = line;
           }
         }
-      }
-    }
 
-    for (var entry : whilePatch.entrySet()) {
-      LLVMBasicBlockRef block = entry.getKey();
-      LLVMValueRef inst = LLVMGetLastInstruction(block);
-      LLVMBasicBlockRef end = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 1));
-      var patchList = entry.getValue();
-      int startLine = blockStart.get(end);
-      for (String name : patchList) {
-        Segment seg = ret.get(name);
-        if (seg.end < startLine)
-          seg.end = startLine;
+        line++;
       }
-    }
 
-    return ret;
+      // int blockEndLine = line - 1;
+    }
   }
 
   private void allocateVariable() {
@@ -233,6 +202,10 @@ public class SysYRiscVAllocator {
     return LLVMGetValueName(value).getString();
   }
 
+  public static String getName(LLVMBasicBlockRef block) {
+    return LLVMGetBasicBlockName(block).getString();
+  }
+
   public static long getConstValue(LLVMValueRef value) {
     return LLVMConstIntGetSExtValue(value);
   }
@@ -284,6 +257,25 @@ public class SysYRiscVAllocator {
     }
 
     return new String[] { local.reg, code.toString() };
+  }
+
+  public String spillNeeded() {
+    StringBuilder code = new StringBuilder();
+    ArrayList<Variable> toBeRemoved = new ArrayList<>();
+
+    for (Variable var : regs.values()) {
+      if (var != null && var.lifetime.end > currentLine) {
+        code.append(opN("sw", var.reg, String.format("%d(sp)", getSpOffset(var.stackId))));
+        toBeRemoved.add(var);
+      }
+    }
+
+    for (Variable var : toBeRemoved) {
+      regs.put(var.name, null);
+      varStates.put(var.name, 2);
+    }
+
+    return code.toString();
   }
 
   private int getSpOffset(int stackId) {

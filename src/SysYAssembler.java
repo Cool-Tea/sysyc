@@ -205,6 +205,8 @@ public class SysYAssembler {
   }
 
   private void asmBr(LLVMValueRef inst) {
+    asmBuffer.append(allocator.spillNeeded());
+
     int numop = LLVMGetNumOperands(inst);
     if (numop == 1) {
       LLVMBasicBlockRef to = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 0));
