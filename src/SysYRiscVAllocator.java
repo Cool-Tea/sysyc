@@ -346,7 +346,7 @@ public class SysYRiscVAllocator {
   }
 
   private Segment getCurrentBlockRange() {
-    LLVMValueRef inst = insts.get(currentLine);
+    LLVMValueRef inst = insts.get(currentLine - 1);
     LLVMBasicBlockRef block = LLVMGetInstructionParent(inst);
     return blockRange.get(getName(block));
   }
