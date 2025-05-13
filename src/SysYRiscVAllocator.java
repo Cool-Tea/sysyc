@@ -49,6 +49,7 @@ public class SysYRiscVAllocator {
     }
   }
 
+  private HashMap<String, Segment> blockRange;
   private HashMap<String, Variable> vars;
   private HashMap<String, Variable> regs = new HashMap<>();
   private HashMap<String, Integer> varStates;
@@ -75,8 +76,8 @@ public class SysYRiscVAllocator {
   private void collectInfos(LLVMValueRef func) {
     vars = new HashMap<>();
     varStates = new HashMap<>();
-    HashMap<LLVMBasicBlockRef, Segment> blockRange = new HashMap<>();
-    HashMap<LLVMBasicBlockRef, HashSet<String>> whilePatch = new HashMap<>();
+    blockRange = new HashMap<>();
+    // HashMap<LLVMBasicBlockRef, HashSet<String>> whilePatch = new HashMap<>();
 
     int line = 1;
     for (LLVMBasicBlockRef block = LLVMGetFirstBasicBlock(func); block != null; block = LLVMGetNextBasicBlock(block)) {
@@ -99,11 +100,11 @@ public class SysYRiscVAllocator {
             Segment lifetime = vars.get(getName(opr)).lifetime;
             lifetime.end = line;
 
-            if (lifetime.begin < blockStartLine && blockName.startsWith("while.cond")) {
-              HashSet<String> s = whilePatch.getOrDefault(block, new HashSet<>());
-              s.add(getName(opr));
-              whilePatch.put(block, s);
-            }
+            // if (lifetime.begin < blockStartLine && blockName.startsWith("while.cond")) {
+            // HashSet<String> s = whilePatch.getOrDefault(block, new HashSet<>());
+            // s.add(getName(opr));
+            // whilePatch.put(block, s);
+            // }
           }
         }
 
@@ -111,21 +112,23 @@ public class SysYRiscVAllocator {
       }
 
       int blockEndLine = line - 1;
-      blockRange.put(block, new Segment(blockStartLine, blockEndLine));
+      blockRange.put(blockName, new Segment(blockStartLine, blockEndLine));
     }
 
-    for (var entry : whilePatch.entrySet()) {
-      LLVMBasicBlockRef block = entry.getKey();
-      LLVMValueRef inst = LLVMGetLastInstruction(block);
-      LLVMBasicBlockRef end = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 1));
-      var patchList = entry.getValue();
-      int startLine = blockRange.get(end).begin;
-      for (String name : patchList) {
-        Segment seg = vars.get(name).lifetime;
-        if (seg.end < startLine)
-          seg.end = startLine;
-      }
-    }
+    // for (var entry : whilePatch.entrySet()) {
+    // LLVMBasicBlockRef block = entry.getKey();
+    // LLVMValueRef inst = LLVMGetLastInstruction(block);
+    // LLVMBasicBlockRef end = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 1));
+    // LLVMBasicBlockRef body = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 2));
+    // int startLine = Math.max(blockRange.get(end).begin,
+    // blockRange.get(body).end);
+    // var patchList = entry.getValue();
+    // for (String name : patchList) {
+    // Segment seg = vars.get(name).lifetime;
+    // if (seg.end < startLine)
+    // seg.end = startLine;
+    // }
+    // }
   }
 
   private void allocateVariable() {
@@ -284,9 +287,10 @@ public class SysYRiscVAllocator {
   public String spillNeeded() {
     StringBuilder code = new StringBuilder();
     ArrayList<Variable> toBeRemoved = new ArrayList<>();
+    Segment range = getCurrentBlockRange();
 
     for (Variable var : regs.values()) {
-      if (var != null && var.lifetime.end > currentLine) {
+      if (var != null && var.lifetime.begin < range.begin) {
         toBeRemoved.add(var);
       }
     }
@@ -298,6 +302,15 @@ public class SysYRiscVAllocator {
     }
 
     return code.toString();
+  }
+
+  private Segment getCurrentBlockRange() {
+    for (Segment seg : blockRange.values()) {
+      if (seg.begin <= currentLine && currentLine <= seg.end) {
+        return seg;
+      }
+    }
+    return null;
   }
 
   private int getSpOffset(int stackId) {
