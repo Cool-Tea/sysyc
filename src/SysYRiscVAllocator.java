@@ -271,7 +271,7 @@ public class SysYRiscVAllocator {
     }
 
     for (Variable var : toBeRemoved) {
-      regs.put(var.name, null);
+      regs.put(var.reg, null);
       varStates.put(var.name, 2);
     }
 
