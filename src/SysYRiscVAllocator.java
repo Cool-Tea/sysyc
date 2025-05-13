@@ -47,6 +47,7 @@ public class SysYRiscVAllocator {
     public Segment lifetime;
     public Integer stackId;
     public String reg;
+    public Variable other;
 
     public Variable(String name, Segment lifetime) {
       this.name = name;
@@ -158,7 +159,7 @@ public class SysYRiscVAllocator {
 
     for (var interval : intervals) {
       expireOldIntervals(interval, active, availReg);
-      if (active.size() == VAR_REGS.length) {
+      if (availReg.isEmpty()) {
         spillAtIntervals(interval, active);
       } else {
         String reg = availReg.poll();
@@ -170,27 +171,36 @@ public class SysYRiscVAllocator {
 
   private static void expireOldIntervals(Variable interval, TreeSet<Variable> active, Queue<String> availReg) {
     ArrayList<Variable> toBeRemoved = new ArrayList<>();
+    ArrayList<Variable> toBeAdded = new ArrayList<>();
     for (var j : active) {
       if (j.lifetime.end >= interval.lifetime.begin)
         break;
       toBeRemoved.add(j);
-      availReg.add(j.reg);
+      if (j.other != null && j.other.lifetime.end >= interval.lifetime.begin) {
+        toBeAdded.add(j.other);
+      } else {
+        availReg.add(j.reg);
+      }
     }
     for (var j : toBeRemoved) {
       active.remove(j);
+    }
+    for (var j : toBeAdded) {
+      active.add(j);
     }
   }
 
   private void spillAtIntervals(Variable interval, TreeSet<Variable> active) {
     var spill = active.last();
-    interval.stackId = stackSize++;
     if (spill.lifetime.end > interval.lifetime.end) {
       interval.reg = spill.reg;
+      interval.other = spill;
       spill.stackId = stackSize++;
       active.remove(spill);
       active.add(interval);
     } else {
       interval.reg = TEMP_REG;
+      interval.stackId = stackSize++;
     }
   }
 
