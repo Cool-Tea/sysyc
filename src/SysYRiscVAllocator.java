@@ -91,18 +91,21 @@ public class SysYRiscVAllocator {
     blockRange.put(blockName, new Segment(start, end));
 
     LLVMValueRef term = LLVMGetLastInstruction(block);
-    int opnum = LLVMGetNumOperands(term);
-    if (opnum == 1) {
-      LLVMBasicBlockRef next = LLVMValueAsBasicBlock(LLVMGetOperand(term, 0));
-      if (!blockRange.containsKey(getName(next)))
-        visitBB(next);
-    } else {
-      LLVMBasicBlockRef elze = LLVMValueAsBasicBlock(LLVMGetOperand(term, 1));
-      LLVMBasicBlockRef then = LLVMValueAsBasicBlock(LLVMGetOperand(term, 2));
-      if (!blockRange.containsKey(getName(then)))
-        visitBB(then);
-      if (!blockRange.containsKey(getName(elze)))
-        visitBB(elze);
+    int opcode = LLVMGetInstructionOpcode(term);
+    if (opcode != LLVMRet) {
+      int opnum = LLVMGetNumOperands(term);
+      if (opnum == 1) {
+        LLVMBasicBlockRef next = LLVMValueAsBasicBlock(LLVMGetOperand(term, 0));
+        if (!blockRange.containsKey(getName(next)))
+          visitBB(next);
+      } else {
+        LLVMBasicBlockRef elze = LLVMValueAsBasicBlock(LLVMGetOperand(term, 1));
+        LLVMBasicBlockRef then = LLVMValueAsBasicBlock(LLVMGetOperand(term, 2));
+        if (!blockRange.containsKey(getName(then)))
+          visitBB(then);
+        if (!blockRange.containsKey(getName(elze)))
+          visitBB(elze);
+      }
     }
   }
 
@@ -343,22 +346,9 @@ public class SysYRiscVAllocator {
   }
 
   private Segment getCurrentBlockRange() {
-    for (Segment seg : blockRange.values()) {
-      if (seg.begin <= currentLine && currentLine <= seg.end) {
-        return seg;
-      }
-    }
-    return null;
-  }
-
-  private String getCurrentBlockName() {
-    for (var entry : blockRange.entrySet()) {
-      Segment seg = entry.getValue();
-      if (seg.begin <= currentLine && currentLine <= seg.end) {
-        return entry.getKey();
-      }
-    }
-    return null;
+    LLVMValueRef inst = insts.get(currentLine);
+    LLVMBasicBlockRef block = LLVMGetInstructionParent(inst);
+    return blockRange.get(getName(block));
   }
 
   private int getSpOffset(int stackId) {
