@@ -43,8 +43,8 @@ public class Main {
     generator.visit(parseTree);
     // generator.printModule();
 
-    SysYOptimizer cp = new SysYConstPropagator(generator.getModule());
-    cp.optimize();
+    // SysYOptimizer cp = new SysYConstPropagator(generator.getModule());
+    // cp.optimize();
     // System.out.println("=== Before ===");
     // cp.printModule();
 
@@ -53,7 +53,7 @@ public class Main {
     // System.out.println("=== After ===");
     // dce.printModule();
 
-    SysYAssembler assembler = new SysYAssembler(cp.getModule());
+    SysYAssembler assembler = new SysYAssembler(generator.getModule());
     assembler.assemble();
     assembler.save(args[1]);
   }
