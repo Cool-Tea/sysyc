@@ -57,6 +57,7 @@ public class SysYRiscVAllocator {
 
   private HashMap<String, Variable> vars = new HashMap<>();
   private HashMap<String, Variable> regs = new HashMap<>();
+  private HashMap<String, Integer> varStates = new HashMap<>();
   private int currentLine = 0;
   private int stackSize = 0;
 
@@ -73,6 +74,7 @@ public class SysYRiscVAllocator {
     var lifetimes = collectVariable(func);
     for (var entry : lifetimes.entrySet()) {
       vars.put(entry.getKey(), new Variable(entry.getKey(), entry.getValue()));
+      varStates.put(entry.getKey(), 0);
     }
 
     // Allocate register
@@ -272,11 +274,13 @@ public class SysYRiscVAllocator {
     if (prev != local) {
       if (prev != null && prev.lifetime.end > currentLine) {
         code.append(opN("sw", prev.reg, String.format("%d(sp)", getSpOffset(prev.stackId))));
+        varStates.put(prev.name, 2);
       }
-      if (local.reg.equals(TEMP_REG) || local.lifetime.begin < currentLine) {
+      if (local.reg.equals(TEMP_REG) || varStates.get(name) == 2) {
         code.append(opN("lw", local.reg, String.format("%d(sp)", getSpOffset(local.stackId))));
       }
       regs.put(local.reg, local);
+      varStates.put(name, 1);
     }
 
     return new String[] { local.reg, code.toString() };
