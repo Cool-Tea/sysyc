@@ -273,7 +273,7 @@ public class SysYRiscVAllocator {
       if (prev != null && prev.lifetime.end > currentLine) {
         code.append(opN("sw", prev.reg, String.format("%d(sp)", getSpOffset(prev.stackId))));
       }
-      if (local.reg.equals(TEMP_REG) || local.lifetime.begin > currentLine) {
+      if (local.reg.equals(TEMP_REG) || local.lifetime.begin < currentLine) {
         code.append(opN("lw", local.reg, String.format("%d(sp)", getSpOffset(local.stackId))));
       }
       regs.put(local.reg, local);
