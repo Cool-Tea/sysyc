@@ -385,22 +385,13 @@ public class SysYCodeGenerator extends SysYParserBaseVisitor<LLVMValueRef> {
       whileStack.remove(whileStack.size() - 1);
       return null;
     } else if (ctx.BREAK() != null) {
-      LLVMValueRef func = LLVMGetBasicBlockParent(LLVMGetInsertBlock(builder));
-      LLVMBasicBlockRef after = LLVMAppendBasicBlock(func, "break.after");
-
       WhileFrame frame = whileStack.get(whileStack.size() - 1);
       LLVMBuildBr(builder, frame.end);
-
-      LLVMPositionBuilderAtEnd(builder, after);
       return null;
     } else if (ctx.CONTINUE() != null) {
-      LLVMValueRef func = LLVMGetBasicBlockParent(LLVMGetInsertBlock(builder));
-      LLVMBasicBlockRef after = LLVMAppendBasicBlock(func, "continue.after");
-
       WhileFrame frame = whileStack.get(whileStack.size() - 1);
       LLVMBuildBr(builder, frame.cond);
 
-      LLVMPositionBuilderAtEnd(builder, after);
       return null;
     } else if (ctx.RETURN() != null) {
       if (ctx.expr() != null) {
