@@ -75,11 +75,13 @@ public class SysYRiscVAllocator {
   private void collectInfos(LLVMValueRef func) {
     vars = new HashMap<>();
     varStates = new HashMap<>();
+    HashMap<LLVMBasicBlockRef, Segment> blockRange = new HashMap<>();
+    HashMap<LLVMBasicBlockRef, HashSet<String>> whilePatch = new HashMap<>();
 
     int line = 1;
     for (LLVMBasicBlockRef block = LLVMGetFirstBasicBlock(func); block != null; block = LLVMGetNextBasicBlock(block)) {
-      // int blockStartLine = line;
-      // String blockName = getName(block);
+      int blockStartLine = line;
+      String blockName = getName(block);
 
       for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = LLVMGetNextInstruction(inst)) {
         if (hasResult(inst)) {
@@ -96,13 +98,33 @@ public class SysYRiscVAllocator {
           if (isLocal(opr)) {
             Segment lifetime = vars.get(getName(opr)).lifetime;
             lifetime.end = line;
+
+            if (lifetime.begin < blockStartLine && blockName.startsWith("while.cond")) {
+              HashSet<String> s = whilePatch.getOrDefault(block, new HashSet<>());
+              s.add(getName(opr));
+              whilePatch.put(block, s);
+            }
           }
         }
 
         line++;
       }
 
-      // int blockEndLine = line - 1;
+      int blockEndLine = line - 1;
+      blockRange.put(block, new Segment(blockStartLine, blockEndLine));
+    }
+
+    for (var entry : whilePatch.entrySet()) {
+      LLVMBasicBlockRef block = entry.getKey();
+      LLVMValueRef inst = LLVMGetLastInstruction(block);
+      LLVMBasicBlockRef end = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 1));
+      var patchList = entry.getValue();
+      int startLine = blockRange.get(end).begin;
+      for (String name : patchList) {
+        Segment seg = vars.get(name).lifetime;
+        if (seg.end < startLine)
+          seg.end = startLine;
+      }
     }
   }
 
@@ -249,7 +271,7 @@ public class SysYRiscVAllocator {
         code.append(opN("sw", prev.reg, String.format("%d(sp)", getSpOffset(prev.stackId))));
         varStates.put(prev.name, 2);
       }
-      if (local.reg.equals(TEMP_REG) || varStates.get(name) == 2) {
+      if (varStates.get(name) == 2) {
         code.append(opN("lw", local.reg, String.format("%d(sp)", getSpOffset(local.stackId))));
       }
       regs.put(local.reg, local);
@@ -265,12 +287,12 @@ public class SysYRiscVAllocator {
 
     for (Variable var : regs.values()) {
       if (var != null && var.lifetime.end > currentLine) {
-        code.append(opN("sw", var.reg, String.format("%d(sp)", getSpOffset(var.stackId))));
         toBeRemoved.add(var);
       }
     }
 
     for (Variable var : toBeRemoved) {
+      code.append(opN("sw", var.reg, String.format("%d(sp)", getSpOffset(var.stackId))));
       regs.put(var.reg, null);
       varStates.put(var.name, 2);
     }
