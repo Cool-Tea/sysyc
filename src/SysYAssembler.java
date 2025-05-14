@@ -219,8 +219,6 @@ public class SysYAssembler {
       String thenName = LLVMGetBasicBlockName(then).getString();
 
       String[] res = allocator.allocate(cond);
-      if (!res[1].isEmpty())
-        throw new RuntimeException("Should be empty.");
       asmBuffer.append(res[1]);
 
       opN("beqz", res[0], elzeName);
