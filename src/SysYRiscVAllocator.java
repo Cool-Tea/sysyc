@@ -273,9 +273,6 @@ public class SysYRiscVAllocator {
   }
 
   public static long getConstValue(LLVMValueRef value) {
-    // if (LLVMGetIntTypeWidth(LLVMTypeOf(value)) == 1) {
-    // return LLVMConstIntGetZExtValue(value);
-    // }
     return LLVMConstIntGetSExtValue(value);
   }
 
