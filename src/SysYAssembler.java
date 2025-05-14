@@ -62,56 +62,57 @@ public class SysYAssembler {
     asmBuffer.append("  .text\n").append("  .global ").append(funcName).append("\n").append(funcName).append(":\n");
     opN("addi", "sp", "sp", String.valueOf(-allocator.getStackSize()));
 
-    for (LLVMBasicBlockRef block = LLVMGetFirstBasicBlock(func); block != null; block = LLVMGetNextBasicBlock(block)) {
-      String blockName = LLVMGetBasicBlockName(block).getString();
-      asmBuffer.append(blockName).append(":\n");
+    for (LLVMValueRef inst : allocator.getInstructions()) {
+      allocator.setCurrentInstruction(inst);
+      int line = allocator.getCurrentLine();
+      if (line == allocator.getCurrentBlockRange().begin) {
+        String blockName = allocator.getCurrentBlockName();
+        asmBuffer.append(blockName).append(":\n");
+      }
 
-      for (LLVMValueRef inst = LLVMGetFirstInstruction(block); inst != null; inst = LLVMGetNextInstruction(inst)) {
-        allocator.setCurrentInstruction(inst);
+      int opcode = LLVMGetInstructionOpcode(inst);
+      switch (opcode) {
+        case LLVMAlloca:
+          break;
 
-        int opcode = LLVMGetInstructionOpcode(inst);
-        switch (opcode) {
-          case LLVMAlloca:
-            break;
+        case LLVMStore:
+          asmStore(inst);
+          break;
 
-          case LLVMStore:
-            asmStore(inst);
-            break;
+        case LLVMLoad:
+          asmLoad(inst);
+          break;
 
-          case LLVMLoad:
-            asmLoad(inst);
-            break;
+        case LLVMICmp:
+          asmIcmp(inst);
+          break;
 
-          case LLVMICmp:
-            asmIcmp(inst);
-            break;
+        case LLVMZExt:
+          asmZExt(inst);
+          break;
 
-          case LLVMZExt:
-            asmZExt(inst);
-            break;
+        case LLVMBr:
+          asmBr(inst);
+          break;
 
-          case LLVMBr:
-            asmBr(inst);
-            break;
+        case LLVMAdd:
+        case LLVMSub:
+        case LLVMMul:
+        case LLVMSDiv:
+        case LLVMSRem:
+        case LLVMXor:
+          asmBinary(inst);
+          break;
 
-          case LLVMAdd:
-          case LLVMSub:
-          case LLVMMul:
-          case LLVMSDiv:
-          case LLVMSRem:
-          case LLVMXor:
-            asmBinary(inst);
-            break;
+        case LLVMRet:
+          asmReturn(inst);
+          break;
 
-          case LLVMRet:
-            asmReturn(inst);
-            break;
-
-          default:
-            throw new RuntimeException("Unknown opcode.");
-        }
+        default:
+          throw new RuntimeException("Unknown opcode.");
       }
     }
+
   }
 
   private void asmStore(LLVMValueRef inst) {

@@ -345,10 +345,16 @@ public class SysYRiscVAllocator {
     return code.toString();
   }
 
-  private Segment getCurrentBlockRange() {
+  public Segment getCurrentBlockRange() {
     LLVMValueRef inst = insts.get(currentLine - 1);
     LLVMBasicBlockRef block = LLVMGetInstructionParent(inst);
     return blockRange.get(getName(block));
+  }
+
+  public String getCurrentBlockName() {
+    LLVMValueRef inst = insts.get(currentLine - 1);
+    LLVMBasicBlockRef block = LLVMGetInstructionParent(inst);
+    return getName(block);
   }
 
   private int getSpOffset(int stackId) {
@@ -357,5 +363,13 @@ public class SysYRiscVAllocator {
 
   public void setCurrentInstruction(LLVMValueRef inst) {
     currentLine = instId.get(inst);
+  }
+
+  public int getCurrentLine() {
+    return currentLine;
+  }
+
+  public ArrayList<LLVMValueRef> getInstructions() {
+    return insts;
   }
 }
