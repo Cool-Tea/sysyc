@@ -204,9 +204,10 @@ public class SysYAssembler {
   }
 
   private void asmBr(LLVMValueRef inst) {
+    asmBuffer.append(allocator.spillNeeded());
+
     int numop = LLVMGetNumOperands(inst);
     if (numop == 1) {
-      asmBuffer.append(allocator.spillNeeded());
       LLVMBasicBlockRef to = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 0));
       String name = LLVMGetBasicBlockName(to).getString();
       opN("j", name);
@@ -218,9 +219,9 @@ public class SysYAssembler {
       String thenName = LLVMGetBasicBlockName(then).getString();
 
       String[] res = allocator.allocate(cond);
+      if (!res[1].isEmpty())
+        throw new RuntimeException("Should be empty.");
       asmBuffer.append(res[1]);
-
-      asmBuffer.append(allocator.spillNeeded());
 
       opN("beqz", res[0], elzeName);
       opN("j", thenName);
