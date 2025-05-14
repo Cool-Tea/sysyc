@@ -45,7 +45,7 @@ test: compile $(OUTFILES)
 
 $(OUT_DIR)/%.std: $(TEST_DIR)/%.sy
 	@mkdir -p $(dir $@)
-	@clang -xc $< -o $@
+	@clang -xc -g $< -o $@
 
 $(OUT_DIR)/%.cus: $(TEST_DIR)/%.sy
 	@mkdir -p $(dir $@)
