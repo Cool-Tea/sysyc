@@ -15,16 +15,14 @@ public class SysYRiscVAllocator {
 
   public static final String[] VAR_REGS = {
       "ra", "tp", "s0", "s1", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "s2", "s3", "s4", "s5",
-      "s6", "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6"
+      "s6", "s7", "s8", "s9", "s10", "s11"
   };
 
   public static final String STACK_REG = "sp";
 
   public static final String CONST_REG = "t0";
 
-  public static final String GLOBL_REG = "t1";
-
-  public static final String TEMP_REG = "t2";
+  public static final String[] TEMP_REGS = { "t1", "t2", "t3", "t4", "t5", "t6" };
 
   static class Segment {
     public int begin;
@@ -39,9 +37,7 @@ public class SysYRiscVAllocator {
   static class Variable {
     public String name;
     public Segment lifetime;
-    public Integer stackId;
     public String reg;
-    public Variable other;
 
     public Variable(String name, Segment lifetime) {
       this.name = name;
@@ -54,15 +50,11 @@ public class SysYRiscVAllocator {
   private HashMap<String, Segment> blockRange;
 
   private HashMap<String, Variable> vars;
-  private HashMap<String, Variable> regs = new HashMap<>();
-  private HashMap<String, Integer> varStates;
+  private HashMap<String, Object> pinned;
   private int currentLine = 0;
   private int stackSize = 0;
 
   public SysYRiscVAllocator() {
-    for (String reg : ALL_REGS) {
-      regs.put(reg, null);
-    }
   }
 
   public void scanFunction(LLVMValueRef func) {
@@ -121,55 +113,42 @@ public class SysYRiscVAllocator {
 
   private void collectInfos(LLVMValueRef func) {
     vars = new HashMap<>();
-    varStates = new HashMap<>();
-    // HashMap<LLVMBasicBlockRef, HashSet<String>> whilePatch = new HashMap<>();
+    pinned = new HashMap<>();
+
+    int currentVarReg = 0;
 
     currentLine = 1;
     for (LLVMValueRef inst : insts) {
-      // Segment range = getCurrentBlockRange();
-      // String blockName = getCurrentBlockName();
-
+      int opcode = LLVMGetInstructionOpcode(inst);
       if (hasResult(inst)) {
         String name = getName(inst);
-        Segment seg = new Segment(currentLine, currentLine);
-        Variable var = new Variable(name, seg);
-        vars.put(name, var);
-        varStates.put(name, 0);
+        if (opcode == LLVMAlloca) {
+          if (currentVarReg == VAR_REGS.length) {
+            Integer stackId = stackSize++;
+            pinned.put(name, stackId);
+          } else {
+            String reg = VAR_REGS[currentVarReg++];
+            pinned.put(name, reg);
+          }
+        } else {
+          Segment seg = new Segment(currentLine, currentLine);
+          Variable var = new Variable(name, seg);
+          vars.put(name, var);
+        }
       }
 
       int opnum = LLVMGetNumOperands(inst);
       for (int i = 0; i < opnum; i++) {
         LLVMValueRef opr = LLVMGetOperand(inst, i);
-        if (isLocal(opr)) {
-          Segment lifetime = vars.get(getName(opr)).lifetime;
+        String name = getName(opr);
+        if (vars.containsKey(name)) {
+          Segment lifetime = vars.get(name).lifetime;
           lifetime.end = currentLine;
-
-          // if (lifetime.begin < range.begin && blockName.startsWith("while.cond")) {
-          // HashSet<String> s = whilePatch.getOrDefault(block, new HashSet<>());
-          // s.add(getName(opr));
-          // whilePatch.put(block, s);
-          // }
         }
       }
 
       currentLine++;
     }
-
-    // for (
-    // var entry : whilePatch.entrySet()) {
-    // LLVMBasicBlockRef block = entry.getKey();
-    // LLVMValueRef inst = LLVMGetLastInstruction(block);
-    // LLVMBasicBlockRef end = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 1));
-    // LLVMBasicBlockRef body = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 2));
-    // int startLine = Math.max(blockRange.get(getName(end)).begin,
-    // blockRange.get(getName(body)).end);
-    // var patchList = entry.getValue();
-    // for (String name : patchList) {
-    // Segment seg = vars.get(name).lifetime;
-    // if (seg.end < startLine)
-    // seg.end = startLine;
-    // }
-    // }
   }
 
   private void allocateVariable() {
@@ -184,8 +163,8 @@ public class SysYRiscVAllocator {
 
     });
 
-    Queue<String> availReg = new LinkedList<>();
-    for (String reg : VAR_REGS) {
+    TreeSet<String> availReg = new TreeSet<>();
+    for (String reg : TEMP_REGS) {
       availReg.add(reg);
     }
 
@@ -196,49 +175,40 @@ public class SysYRiscVAllocator {
 
     for (var interval : intervals) {
       expireOldIntervals(interval, active, availReg);
-      interval.stackId = stackSize++;
       if (availReg.isEmpty()) {
-        spillAtIntervals(interval, active);
+        throw new RuntimeException("Should not spill.");
       } else {
-        String reg = availReg.poll();
+        String reg = availReg.first();
+        availReg.remove(reg);
         interval.reg = reg;
         active.add(interval);
       }
     }
   }
 
-  private static void expireOldIntervals(Variable interval, TreeSet<Variable> active, Queue<String> availReg) {
+  private static void expireOldIntervals(Variable interval, TreeSet<Variable> active, TreeSet<String> availReg) {
     ArrayList<Variable> toBeRemoved = new ArrayList<>();
-    ArrayList<Variable> toBeAdded = new ArrayList<>();
     for (var j : active) {
       if (j.lifetime.end >= interval.lifetime.begin)
         break;
       toBeRemoved.add(j);
-      if (j.other != null && j.other.lifetime.end >= interval.lifetime.begin) {
-        toBeAdded.add(j.other);
-      } else {
-        availReg.add(j.reg);
-      }
+      availReg.add(j.reg);
     }
     for (var j : toBeRemoved) {
       active.remove(j);
     }
-    for (var j : toBeAdded) {
-      active.add(j);
-    }
   }
 
-  private void spillAtIntervals(Variable interval, TreeSet<Variable> active) {
-    var spill = active.last();
-    if (spill.lifetime.end > interval.lifetime.end) {
-      interval.reg = spill.reg;
-      interval.other = spill;
-      active.remove(spill);
-      active.add(interval);
-    } else {
-      interval.reg = TEMP_REG;
-    }
-  }
+  // private void spillAtIntervals(Variable interval, TreeSet<Variable> active) {
+  // var spill = active.last();
+  // if (spill.lifetime.end > interval.lifetime.end) {
+  // interval.reg = spill.reg;
+  // active.remove(spill);
+  // active.add(interval);
+  // } else {
+  // interval.reg = null;
+  // }
+  // }
 
   public int getStackSize() {
     return stackSize;
@@ -296,53 +266,32 @@ public class SysYRiscVAllocator {
    * @param value
    * @return
    */
-  public String[] allocate(LLVMValueRef value) {
+  public String allocate(LLVMValueRef value) {
     if (isConstant(value)) {
-      long v = getConstValue(value);
-      return new String[] { CONST_REG, opN("li", CONST_REG, String.valueOf(v)) };
+      return CONST_REG;
     }
 
     String name = getName(value);
-    if (isGlobal(value)) {
-      return new String[] { GLOBL_REG, opN("lw", GLOBL_REG, name) };
-    }
-
-    Variable local = vars.get(name);
-    Variable prev = regs.get(local.reg);
-    StringBuilder code = new StringBuilder();
-    if (prev != local) {
-      if (prev != null && prev.lifetime.end > currentLine) {
-        code.append(opN("sw", prev.reg, String.format("%d(sp)", getSpOffset(prev.stackId))));
-        varStates.put(prev.name, 2);
-      }
-      if (varStates.get(name) == 2) {
-        code.append(opN("lw", local.reg, String.format("%d(sp)", getSpOffset(local.stackId))));
-      }
-      regs.put(local.reg, local);
-    }
-    varStates.put(name, 1);
-
-    return new String[] { local.reg, code.toString() };
+    return vars.get(name).reg;
   }
 
-  public String spillNeeded() {
-    StringBuilder code = new StringBuilder();
-    ArrayList<Variable> toBeRemoved = new ArrayList<>();
-    Segment range = getCurrentBlockRange();
+  public boolean isInRegister(LLVMValueRef value) {
+    String name = getName(value);
+    Object pos = pinned.get(name);
+    return pos instanceof String;
+  }
 
-    for (Variable var : regs.values()) {
-      if (var != null && (var.lifetime.begin < range.begin || var.lifetime.end > range.end)) {
-        toBeRemoved.add(var);
-      }
-    }
+  public String getRegister(LLVMValueRef value) {
+    String name = getName(value);
+    Object pos = pinned.get(name);
+    return (String) pos;
+  }
 
-    for (Variable var : toBeRemoved) {
-      code.append(opN("sw", var.reg, String.format("%d(sp)", getSpOffset(var.stackId))));
-      regs.put(var.reg, null);
-      varStates.put(var.name, 2);
-    }
-
-    return code.toString();
+  public Integer getSpOffset(LLVMValueRef value) {
+    String name = getName(value);
+    Object pos = pinned.get(name);
+    Integer stackId = (Integer) pos;
+    return getSpOffset(stackId);
   }
 
   public Segment getCurrentBlockRange() {

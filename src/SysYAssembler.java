@@ -55,6 +55,18 @@ public class SysYAssembler {
     asmBuffer.append("\n");
   }
 
+  private static boolean isGlobal(LLVMValueRef value) {
+    return LLVMIsAGlobalVariable(value) != null;
+  }
+
+  private static boolean isConstant(LLVMValueRef value) {
+    return LLVMIsAConstantInt(value) != null;
+  }
+
+  private static long getConstantValue(LLVMValueRef value) {
+    return LLVMConstIntGetSExtValue(value);
+  }
+
   private void assembleFunction(LLVMValueRef func) {
     allocator.scanFunction(func);
 
@@ -120,15 +132,18 @@ public class SysYAssembler {
     LLVMValueRef target = LLVMGetOperand(inst, 1);
     String targetName = getName(target);
 
-    String[] res = allocator.allocate(value);
-    asmBuffer.append(res[1]);
+    String reg = allocator.allocate(value);
+    if (isConstant(value)) {
+      long v = getConstantValue(value);
+      opN("li", reg, String.valueOf(v));
+    }
 
-    if (SysYRiscVAllocator.isGlobal(target)) {
-      opN("sw", res[0], targetName, "gp");
+    if (isGlobal(target)) {
+      opN("sw", reg, targetName, "gp");
+    } else if (allocator.isInRegister(target)) {
+      opN("mv", allocator.getRegister(target), reg);
     } else {
-      String[] tres = allocator.allocate(target);
-      asmBuffer.append(tres[1]);
-      opN("mv", tres[0], res[0]);
+      opN("sw", reg, String.format("%d(sp)", allocator.getSpOffset(target)));
     }
   }
 
@@ -136,13 +151,15 @@ public class SysYAssembler {
     LLVMValueRef to = inst;
     LLVMValueRef from = LLVMGetOperand(inst, 0);
 
-    String[] fres = allocator.allocate(from);
-    asmBuffer.append(fres[1]);
+    String reg = allocator.allocate(to);
 
-    String[] tres = allocator.allocate(to);
-    asmBuffer.append(tres[1]);
-
-    opN("mv", tres[0], fres[0]);
+    if (isGlobal(from)) {
+      opN("lw", reg, getName(from));
+    } else if (allocator.isInRegister(from)) {
+      opN("mv", reg, allocator.getRegister(from));
+    } else {
+      opN("lw", reg, String.format("%d(sp)", allocator.getSpOffset(from)));
+    }
   }
 
   private void asmIcmp(LLVMValueRef inst) {
@@ -150,40 +167,46 @@ public class SysYAssembler {
     LLVMValueRef lhs = LLVMGetOperand(inst, 0);
     LLVMValueRef rhs = LLVMGetOperand(inst, 1);
 
-    String[] lres = allocator.allocate(lhs);
-    String[] rres = allocator.allocate(rhs);
-    String[] tres = allocator.allocate(to);
+    String lreg = allocator.allocate(lhs);
+    String rreg = allocator.allocate(rhs);
+    String treg = allocator.allocate(to);
 
-    asmBuffer.append(lres[1]).append(rres[1]).append(tres[1]);
+    if (isConstant(lhs)) {
+      long v = getConstantValue(lhs);
+      opN("li", lreg, String.valueOf(v));
+    } else if (isConstant(rhs)) {
+      long v = getConstantValue(rhs);
+      opN("li", rreg, String.valueOf(v));
+    }
 
     int pred = LLVMGetICmpPredicate(inst);
     switch (pred) {
       case LLVMIntEQ:
-        opN("xor", tres[0], lres[0], rres[0]);
-        opN("seqz", tres[0], tres[0]);
+        opN("xor", treg, lreg, rreg);
+        opN("seqz", treg, treg);
         break;
 
       case LLVMIntNE:
-        opN("xor", tres[0], lres[0], rres[0]);
-        opN("snez", tres[0], tres[0]);
+        opN("xor", treg, lreg, rreg);
+        opN("snez", treg, treg);
         break;
 
       case LLVMIntSGT:
-        opN("slt", tres[0], rres[0], lres[0]);
+        opN("slt", treg, rreg, lreg);
         break;
 
       case LLVMIntSGE:
-        opN("slt", tres[0], lres[0], rres[0]);
-        opN("xori", tres[0], tres[0], "1");
+        opN("slt", treg, lreg, rreg);
+        opN("xori", treg, treg, "1");
         break;
 
       case LLVMIntSLT:
-        opN("slt", tres[0], lres[0], rres[0]);
+        opN("slt", treg, lreg, rreg);
         break;
 
       case LLVMIntSLE:
-        opN("slt", tres[0], rres[0], lres[0]);
-        opN("xori", tres[0], tres[0], "1");
+        opN("slt", treg, rreg, lreg);
+        opN("xori", treg, treg, "1");
         break;
 
       default:
@@ -194,18 +217,14 @@ public class SysYAssembler {
   private void asmZExt(LLVMValueRef inst) {
     LLVMValueRef to = inst;
     LLVMValueRef from = LLVMGetOperand(inst, 0);
-    String[] fres = allocator.allocate(from);
-    asmBuffer.append(fres[1]);
 
-    String[] tres = allocator.allocate(to);
-    asmBuffer.append(tres[1]);
+    String freg = allocator.allocate(from);
+    String treg = allocator.allocate(to);
 
-    opN("mv", tres[0], fres[0]);
+    opN("mv", treg, freg);
   }
 
   private void asmBr(LLVMValueRef inst) {
-    asmBuffer.append(allocator.spillNeeded());
-
     int numop = LLVMGetNumOperands(inst);
     if (numop == 1) {
       LLVMBasicBlockRef to = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 0));
@@ -218,10 +237,8 @@ public class SysYAssembler {
       String elzeName = LLVMGetBasicBlockName(elze).getString();
       String thenName = LLVMGetBasicBlockName(then).getString();
 
-      String[] res = allocator.allocate(cond);
-      asmBuffer.append(res[1]);
-
-      opN("beqz", res[0], elzeName);
+      String reg = allocator.allocate(cond);
+      opN("beqz", reg, elzeName);
       opN("j", thenName);
     }
   }
@@ -231,36 +248,42 @@ public class SysYAssembler {
     LLVMValueRef lhs = LLVMGetOperand(inst, 0);
     LLVMValueRef rhs = LLVMGetOperand(inst, 1);
 
-    String[] lres = allocator.allocate(lhs);
-    String[] rres = allocator.allocate(rhs);
-    String[] tres = allocator.allocate(to);
+    String lreg = allocator.allocate(lhs);
+    String rreg = allocator.allocate(rhs);
+    String treg = allocator.allocate(to);
 
-    asmBuffer.append(lres[1]).append(rres[1]).append(tres[1]);
+    if (isConstant(lhs)) {
+      long v = getConstantValue(lhs);
+      opN("li", lreg, String.valueOf(v));
+    } else if (isConstant(rhs)) {
+      long v = getConstantValue(rhs);
+      opN("li", rreg, String.valueOf(v));
+    }
 
     int opcode = LLVMGetInstructionOpcode(inst);
     switch (opcode) {
       case LLVMAdd:
-        opN("add", tres[0], lres[0], rres[0]);
+        opN("add", treg, lreg, rreg);
         break;
 
       case LLVMSub:
-        opN("sub", tres[0], lres[0], rres[0]);
+        opN("sub", treg, lreg, rreg);
         break;
 
       case LLVMMul:
-        opN("mul", tres[0], lres[0], rres[0]);
+        opN("mul", treg, lreg, rreg);
         break;
 
       case LLVMSDiv:
-        opN("div", tres[0], lres[0], rres[0]);
+        opN("div", treg, lreg, rreg);
         break;
 
       case LLVMSRem:
-        opN("rem", tres[0], lres[0], rres[0]);
+        opN("rem", treg, lreg, rreg);
         break;
 
       case LLVMXor:
-        opN("xor", tres[0], lres[0], rres[0]);
+        opN("xor", treg, lreg, rreg);
         break;
 
       default:
@@ -270,12 +293,17 @@ public class SysYAssembler {
 
   private void asmReturn(LLVMValueRef inst) {
     LLVMValueRef value = LLVMGetOperand(inst, 0);
-    String[] res = allocator.allocate(value);
-    asmBuffer.append(res[1]);
-    opN("mv", "a0", res[0]);
+    String reg = allocator.allocate(value);
+
+    if (isConstant(value)) {
+      long v = getConstantValue(value);
+      opN("li", "a0", String.valueOf(v));
+    } else {
+      opN("mv", "a0", reg);
+    }
+
     opN("addi", "sp", "sp", String.valueOf(allocator.getStackSize()));
     opN("li", "a7", "93");
     asmBuffer.append("  ecall\n");
-    allocator.spillNeeded();
   }
 }
