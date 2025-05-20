@@ -137,6 +137,7 @@ public class ConstPropagator extends Optimizer {
         int value = ((Status.Const) status).value;
         LLVMReplaceAllUsesWith(stmt.inst, LLVMConstInt(LLVMInt32Type(), value, 1));
         LLVMInstructionEraseFromParent(stmt.inst);
+        modified = true;
       }
     }
   }

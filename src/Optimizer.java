@@ -5,6 +5,7 @@ import org.bytedeco.javacpp.BytePointer;
 
 public abstract class Optimizer {
   protected LLVMModuleRef mod;
+  protected boolean modified = false;
 
   public Optimizer(LLVMModuleRef mod) {
     this.mod = mod;
@@ -25,4 +26,7 @@ public abstract class Optimizer {
 
   public abstract void optimize();
 
+  public boolean isModified() {
+    return modified;
+  }
 }

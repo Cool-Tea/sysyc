@@ -102,6 +102,7 @@ public class DeadCodeEliminator extends Optimizer {
     LLVMPositionBuilderAtEnd(builder, block);
     LLVMBuildBr(builder, dest);
     LLVMDisposeBuilder(builder);
+    modified = true;
   }
 
   private void eliminate() {
@@ -131,6 +132,7 @@ public class DeadCodeEliminator extends Optimizer {
         continue;
       Block pred = block.pred.iterator().next();
       mergeBlocks(pred, block);
+      modified = true;
     }
   }
 

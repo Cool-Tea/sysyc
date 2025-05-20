@@ -44,23 +44,29 @@ public class Main {
     // System.out.println("=== Raw ===");
     // generator.printModule();
 
-    Optimizer cp = new ConstPropagator(generator.getModule());
-    cp.optimize();
-    System.out.println("=== After cp ===");
-    cp.printModule();
-    // cp.save(args[1]);
+    boolean changed = false;
+    do {
+      changed = false;
+      Optimizer cp = new ConstPropagator(generator.getModule());
+      cp.optimize();
+      // System.out.println("=== After cp ===");
+      // cp.printModule();
+      // cp.save(args[1]);
 
-    Optimizer uve = new UnusedVariableEliminator(cp.getModule());
-    uve.optimize();
-    System.out.println("=== After uve ===");
-    uve.printModule();
-    // uve.save(args[1]);
+      Optimizer uve = new UnusedVariableEliminator(cp.getModule());
+      uve.optimize();
+      // System.out.println("=== After uve ===");
+      // uve.printModule();
+      // uve.save(args[1]);
 
-    Optimizer dce = new DeadCodeEliminator(uve.getModule());
-    dce.optimize();
-    System.out.println("=== After dce ===");
-    dce.printModule();
-    dce.save(args[1]);
+      Optimizer dce = new DeadCodeEliminator(uve.getModule());
+      dce.optimize();
+      // System.out.println("=== After dce ===");
+      // dce.printModule();
+
+      changed = cp.isModified() || uve.isModified() || dce.isModified();
+    } while (changed);
+    generator.save(args[1]);
 
     // SysYAssembler assembler = new SysYAssembler(cp.getModule());
     // assembler.assemble();
