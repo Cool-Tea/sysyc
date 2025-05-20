@@ -48,7 +48,8 @@ public class UnusedVariableEliminator extends Optimizer {
           name = getName(inst);
         } else if (opcode == LLVMStore) {
           LLVMValueRef target = LLVMGetOperand(inst, 1);
-          name = getName(target);
+          if (!isGlobal(target))
+            name = getName(target);
         }
         if (name != null && useCount.get(name) == 0) {
           LLVMInstructionEraseFromParent(inst);
@@ -59,6 +60,10 @@ public class UnusedVariableEliminator extends Optimizer {
 
   private static String getName(LLVMValueRef value) {
     return LLVMGetValueName(value).getString();
+  }
+
+  public static boolean isGlobal(LLVMValueRef value) {
+    return LLVMIsAGlobalVariable(value) != null;
   }
 
 }

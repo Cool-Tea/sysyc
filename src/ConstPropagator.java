@@ -222,7 +222,7 @@ public class ConstPropagator extends Optimizer {
 
     if (vS instanceof Status.NotAConst
         || ((Status.Const) tS).value != ((Status.Const) vS).value) {
-      stmt.out.put(tN, new Status.NotAConst());
+      stmt.out.put(tN, vS);
       return true;
     }
 
@@ -248,7 +248,7 @@ public class ConstPropagator extends Optimizer {
 
     if (vS instanceof Status.NotAConst
         || ((Status.Const) tS).value != ((Status.Const) vS).value) {
-      stmt.out.put(tN, new Status.NotAConst());
+      stmt.out.put(tN, vS);
       return true;
     }
 
@@ -313,13 +313,8 @@ public class ConstPropagator extends Optimizer {
         break;
     }
 
-    if (tS == null) {
+    if (tS == null || ((Status.Const) tS).value != value) {
       stmt.out.put(getName(target), new Status.Const(value));
-      return true;
-    }
-
-    if (((Status.Const) tS).value != value) {
-      stmt.out.put(getName(target), new Status.NotAConst());
       return true;
     }
 
@@ -345,7 +340,7 @@ public class ConstPropagator extends Optimizer {
 
     if (vS instanceof Status.NotAConst
         || ((Status.Const) tS).value != ((Status.Const) vS).value) {
-      stmt.out.put(tN, new Status.NotAConst());
+      stmt.out.put(tN, vS);
       return true;
     }
 
@@ -410,13 +405,8 @@ public class ConstPropagator extends Optimizer {
         break;
     }
 
-    if (tS == null) {
+    if (tS == null || ((Status.Const) tS).value != value) {
       stmt.out.put(getName(target), new Status.Const(value));
-      return true;
-    }
-
-    if (((Status.Const) tS).value != value) {
-      stmt.out.put(getName(target), new Status.NotAConst());
       return true;
     }
 
