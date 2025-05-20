@@ -1,6 +1,8 @@
 import org.bytedeco.llvm.LLVM.*;
 import static org.bytedeco.llvm.global.LLVM.*;
 
+import org.bytedeco.javacpp.BytePointer;
+
 public abstract class SysYOptimizer {
   protected LLVMModuleRef mod;
 
@@ -10,6 +12,11 @@ public abstract class SysYOptimizer {
 
   public void printModule() {
     LLVMDumpModule(mod);
+  }
+
+  public void save(String path) {
+    BytePointer err = new BytePointer();
+    LLVMPrintModuleToFile(mod, path, err);
   }
 
   public LLVMModuleRef getModule() {

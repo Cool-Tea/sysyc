@@ -49,12 +49,14 @@ public class Main {
     System.out.println("=== After ===");
     cp.printModule();
 
+    cp.save(args[1]);
+
     // SysYOptimizer dce = new SysYDeadCodeEliminator(cp.getModule());
     // dce.optimize();
     // dce.printModule();
 
-    SysYAssembler assembler = new SysYAssembler(cp.getModule());
-    assembler.assemble();
-    assembler.save(args[1]);
+    // SysYAssembler assembler = new SysYAssembler(cp.getModule());
+    // assembler.assemble();
+    // assembler.save(args[1]);
   }
 }
