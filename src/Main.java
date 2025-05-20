@@ -46,15 +46,15 @@ public class Main {
 
     Optimizer cp = new ConstPropagator(generator.getModule());
     cp.optimize();
-    System.out.println("=== Before ===");
+    // System.out.println("=== Before ===");
     // System.out.println("=== After ===");
-    cp.printModule();
+    // cp.printModule();
     // cp.save(args[1]);
 
     Optimizer uve = new UnusedVariableEliminator(cp.getModule());
     uve.optimize();
-    System.out.println("=== After ===");
-    uve.printModule();
+    // System.out.println("=== After ===");
+    // uve.printModule();
     uve.save(args[1]);
 
     // SysYOptimizer dce = new SysYDeadCodeEliminator(cp.getModule());
