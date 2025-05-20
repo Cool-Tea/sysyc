@@ -1,7 +1,7 @@
 import org.bytedeco.llvm.LLVM.*;
 import static org.bytedeco.llvm.global.LLVM.*;
 
-public class SysYDeadCodeEliminator extends SysYOptimizer {
+public class SysYDeadCodeEliminator extends Optimizer {
 
   public SysYDeadCodeEliminator(LLVMModuleRef mod) {
     super(mod);

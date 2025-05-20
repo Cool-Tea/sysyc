@@ -3,7 +3,7 @@ import static org.bytedeco.llvm.global.LLVM.*;
 
 import java.util.*;
 
-public class SysYRiscVAllocator {
+public class RiscVAllocator {
   public static final String[] ALL_REGS = {
       "zero", "ra", "sp"/* reserved for stack */, "gp"/* reserved for global */, "tp", "t0"/* reserved for constant */,
       "t1", "t2", "s0", "s1", "a0",
@@ -54,7 +54,7 @@ public class SysYRiscVAllocator {
   private int currentLine = 0;
   private int stackSize = 0;
 
-  public SysYRiscVAllocator() {
+  public RiscVAllocator() {
   }
 
   public void scanFunction(LLVMValueRef func) {

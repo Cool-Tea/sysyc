@@ -4,7 +4,7 @@ import static org.bytedeco.llvm.global.LLVM.*;
 
 import java.util.*;
 
-public class SysYConstPropagator extends SysYOptimizer {
+public class ConstPropagator extends Optimizer {
   static class Status {
     static class NotAConst extends Status {
     }
@@ -33,7 +33,7 @@ public class SysYConstPropagator extends SysYOptimizer {
   private HashMap<String, Status> globlConstMap = new HashMap<>();
   private ArrayList<Stmt> stmts = new ArrayList<>();
 
-  public SysYConstPropagator(LLVMModuleRef mod) {
+  public ConstPropagator(LLVMModuleRef mod) {
     super(mod);
     collectGlobals();
   }

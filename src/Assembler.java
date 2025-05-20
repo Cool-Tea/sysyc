@@ -7,12 +7,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 
-public class SysYAssembler {
+public class Assembler {
   private LLVMModuleRef mod;
   private StringBuilder asmBuffer = new StringBuilder();
-  private SysYRiscVAllocator allocator = new SysYRiscVAllocator();
+  private RiscVAllocator allocator = new RiscVAllocator();
 
-  public SysYAssembler(LLVMModuleRef mod) {
+  public Assembler(LLVMModuleRef mod) {
     this.mod = mod;
   }
 

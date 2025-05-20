@@ -41,15 +41,21 @@ public class Main {
 
     SysYCodeGenerator generator = new SysYCodeGenerator();
     generator.visit(parseTree);
-    System.out.println("=== Before ===");
-    generator.printModule();
+    // System.out.println("=== Before ===");
+    // generator.printModule();
 
-    SysYOptimizer cp = new SysYConstPropagator(generator.getModule());
+    Optimizer cp = new ConstPropagator(generator.getModule());
     cp.optimize();
-    System.out.println("=== After ===");
+    System.out.println("=== Before ===");
+    // System.out.println("=== After ===");
     cp.printModule();
+    // cp.save(args[1]);
 
-    cp.save(args[1]);
+    Optimizer uve = new UnusedVariableEliminator(cp.getModule());
+    uve.optimize();
+    System.out.println("=== After ===");
+    uve.printModule();
+    uve.save(args[1]);
 
     // SysYOptimizer dce = new SysYDeadCodeEliminator(cp.getModule());
     // dce.optimize();

@@ -3,10 +3,10 @@ import static org.bytedeco.llvm.global.LLVM.*;
 
 import org.bytedeco.javacpp.BytePointer;
 
-public abstract class SysYOptimizer {
+public abstract class Optimizer {
   protected LLVMModuleRef mod;
 
-  public SysYOptimizer(LLVMModuleRef mod) {
+  public Optimizer(LLVMModuleRef mod) {
     this.mod = mod;
   }
 
