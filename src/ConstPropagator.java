@@ -97,6 +97,7 @@ public class ConstPropagator extends Optimizer {
 
   @Override
   public void optimize() {
+    modified = false;
     for (LLVMValueRef func = LLVMGetFirstFunction(mod); func != null; func = LLVMGetNextFunction(func)) {
       collectStmts(func);
       propagate();
@@ -112,12 +113,8 @@ public class ConstPropagator extends Optimizer {
     while (!workList.isEmpty()) {
       Stmt stmt = workList.poll();
       boolean changed = false;
-      if (!stmt.pred.isEmpty())
-        stmt.in.clear();
-      for (Stmt pred : stmt.pred) {
-        if (meet(stmt, pred))
-          changed = true;
-      }
+      if (meet(stmt))
+        changed = true;
       if (transfer(stmt))
         changed = true;
       if (changed) {
@@ -146,24 +143,50 @@ public class ConstPropagator extends Optimizer {
     return !getName(inst).isEmpty();
   }
 
-  private static boolean meet(Stmt stmt, Stmt pred) {
-    boolean changed = false;
+  private static boolean meet(Stmt stmt) {
+    HashMap<String, Status> predStatus = new HashMap<>();
 
-    for (var entry : pred.out.entrySet()) {
+    for (Stmt pred : stmt.pred) {
+      for (var entry : pred.out.entrySet()) {
+        String name = entry.getKey();
+        Status status = entry.getValue();
+        if (!predStatus.containsKey(name)) {
+          predStatus.put(name, status);
+        } else {
+          Status cS = predStatus.get(name);
+          if (cS instanceof Status.NotAConst)
+            continue;
+          else if (status instanceof Status.NotAConst)
+            predStatus.put(name, status);
+          else {
+            int lhs = ((Status.Const) status).value, rhs = ((Status.Const) cS).value;
+            if (lhs != rhs) {
+              predStatus.put(name, new Status.NotAConst());
+            }
+          }
+        }
+      }
+    }
+
+    boolean changed = false;
+    for (var entry : predStatus.entrySet()) {
       String name = entry.getKey();
       Status status = entry.getValue();
       if (!stmt.in.containsKey(name)) {
         stmt.in.put(name, status);
         changed = true;
       } else {
-        Status prevStatus = stmt.in.get(name);
-        if (prevStatus instanceof Status.NotAConst || status instanceof Status.NotAConst) {
+        Status cS = stmt.in.get(name);
+        if (cS instanceof Status.NotAConst)
+          continue;
+        if (status instanceof Status.NotAConst) {
+          stmt.in.put(name, status);
+          changed = true;
           continue;
         }
-        Status.Const inS = (Status.Const) status;
-        Status.Const prS = (Status.Const) prevStatus;
-        if (inS.value != prS.value) {
-          stmt.in.put(name, new Status.NotAConst());
+        int lhs = ((Status.Const) status).value, rhs = ((Status.Const) cS).value;
+        if (lhs != rhs) {
+          predStatus.put(name, status);
           changed = true;
         }
       }
@@ -178,6 +201,9 @@ public class ConstPropagator extends Optimizer {
 
     int opcode = LLVMGetInstructionOpcode(stmt.inst);
     switch (opcode) {
+      case LLVMAlloca:
+        stmt.out.put(getName(stmt.inst), null);
+        return true;
       case LLVMStore:
         return transferStore(stmt);
       case LLVMLoad:
@@ -284,11 +310,11 @@ public class ConstPropagator extends Optimizer {
     }
 
     if (lS instanceof Status.NotAConst || rS instanceof Status.NotAConst) {
-      if (tS == null) {
-        stmt.out.put(getName(target), new Status.NotAConst());
-        return true;
+      if (tS != null && tS instanceof Status.NotAConst) {
+        return false;
       }
-      return false;
+      stmt.out.put(getName(target), new Status.NotAConst());
+      return true;
     }
 
     int opcode = LLVMGetICmpPredicate(stmt.inst);

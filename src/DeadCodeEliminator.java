@@ -24,6 +24,7 @@ public class DeadCodeEliminator extends Optimizer {
 
   @Override
   public void optimize() {
+    modified = false;
     for (LLVMValueRef func = LLVMGetFirstFunction(mod); func != null; func = LLVMGetNextFunction(func)) {
       collectBlocks(func);
       markUnreachable();
@@ -57,7 +58,7 @@ public class DeadCodeEliminator extends Optimizer {
           nextBlock.pred.add(block);
         } else {
           for (int i = 1; i <= 2; i++) {
-            LLVMBasicBlockRef next = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 1));
+            LLVMBasicBlockRef next = LLVMValueAsBasicBlock(LLVMGetOperand(inst, i));
             Block nextBlock = blocks.get(blockIndex.get(next));
             block.succ.add(nextBlock);
             nextBlock.pred.add(block);
@@ -281,6 +282,10 @@ public class DeadCodeEliminator extends Optimizer {
 
   private static boolean isConstant(LLVMValueRef value) {
     return LLVMIsAConstantInt(value) != null;
+  }
+
+  public static String getName(LLVMBasicBlockRef block) {
+    return LLVMGetBasicBlockName(block).getString();
   }
 
 }

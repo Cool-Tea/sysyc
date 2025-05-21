@@ -12,6 +12,7 @@ public class UnusedVariableEliminator extends Optimizer {
 
   @Override
   public void optimize() {
+    modified = false;
     for (LLVMValueRef func = LLVMGetFirstFunction(mod); func != null; func = LLVMGetNextFunction(func)) {
       collectStmts(func);
       eraseAll(func);
