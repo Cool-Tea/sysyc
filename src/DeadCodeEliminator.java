@@ -132,6 +132,8 @@ public class DeadCodeEliminator extends Optimizer {
       if (block.bb == null || !isMergable(block))
         continue;
       Block pred = block.pred.iterator().next();
+      if (pred.succ.size() > 1)
+        continue;
       mergeBlocks(pred, block);
       modified = true;
     }
