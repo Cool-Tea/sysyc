@@ -45,7 +45,7 @@ public class Main {
     // generator.printModule();
 
     boolean changed = false;
-    // int count = 0;
+    int count = 0;
     do {
       // System.out.println(count);
       Optimizer cp = new ConstPropagator(generator.getModule());
@@ -66,8 +66,8 @@ public class Main {
       // dce.printModule();
 
       changed = cp.isModified() || uve.isModified() || dce.isModified();
-      // count++;
-    } while (changed);
+      count++;
+    } while (changed && count < 255);
     generator.save(args[1]);
 
     // SysYAssembler assembler = new SysYAssembler(cp.getModule());
