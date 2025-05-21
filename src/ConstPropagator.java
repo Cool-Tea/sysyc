@@ -132,7 +132,7 @@ public class ConstPropagator extends Optimizer {
       Status status = stmt.out.get(name);
       if (status != null && status instanceof Status.Const) {
         int value = ((Status.Const) status).value;
-        LLVMReplaceAllUsesWith(stmt.inst, LLVMConstInt(LLVMInt32Type(), value, 1));
+        LLVMReplaceAllUsesWith(stmt.inst, LLVMConstInt(LLVMTypeOf(stmt.inst), value, 1));
         LLVMInstructionEraseFromParent(stmt.inst);
         modified = true;
       }
