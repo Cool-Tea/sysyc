@@ -125,8 +125,15 @@ public class ConstPropagator extends Optimizer {
 
   private void replaceAll() {
     for (Stmt stmt : stmts) {
-      if (!hasResult(stmt.inst))
+      if (!hasResult(stmt.inst)) {
+        if (LLVMGetInstructionOpcode(stmt.inst) == LLVMStore) {
+          LLVMValueRef target = LLVMGetOperand(stmt.inst, 1);
+          if (getName(target).isEmpty()) {
+            LLVMInstructionEraseFromParent(stmt.inst);
+          }
+        }
         continue;
+      }
 
       String name = getName(stmt.inst);
       Status status = stmt.out.get(name);
