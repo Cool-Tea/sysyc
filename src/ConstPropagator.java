@@ -402,11 +402,11 @@ public class ConstPropagator extends Optimizer {
     }
 
     if (lS instanceof Status.NotAConst || rS instanceof Status.NotAConst) {
-      if (tS == null) {
-        stmt.out.put(getName(target), new Status.NotAConst());
-        return true;
+      if (tS != null && tS instanceof Status.NotAConst) {
+        return false;
       }
-      return false;
+      stmt.out.put(getName(target), new Status.NotAConst());
+      return true;
     }
 
     int opcode = LLVMGetInstructionOpcode(stmt.inst);
