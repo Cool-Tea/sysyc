@@ -52,9 +52,11 @@ public class UnusedVariableEliminator extends Optimizer {
           if (!isGlobal(target))
             name = getName(target);
         }
-        if (name != null && useCount.get(name) == 0) {
-          LLVMInstructionEraseFromParent(inst);
-          modified = true;
+        if (name != null) {
+          if (name.isEmpty() || useCount.get(name) == 0) {
+            LLVMInstructionEraseFromParent(inst);
+            modified = true;
+          }
         }
       }
     }
