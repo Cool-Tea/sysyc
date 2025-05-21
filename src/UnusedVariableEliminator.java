@@ -28,6 +28,8 @@ public class UnusedVariableEliminator extends Optimizer {
           useCount.put(getName(inst), 0);
         } else if (opcode == LLVMLoad) {
           LLVMValueRef opr = LLVMGetOperand(inst, 0);
+          if (isGlobal(opr))
+            continue;
           String name = getName(opr);
           int count = useCount.get(name);
           useCount.put(name, count + 1);
