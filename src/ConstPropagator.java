@@ -201,9 +201,6 @@ public class ConstPropagator extends Optimizer {
 
     int opcode = LLVMGetInstructionOpcode(stmt.inst);
     switch (opcode) {
-      case LLVMAlloca:
-        stmt.out.put(getName(stmt.inst), null);
-        return true;
       case LLVMStore:
         return transferStore(stmt);
       case LLVMLoad:
