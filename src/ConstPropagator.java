@@ -107,8 +107,7 @@ public class ConstPropagator extends Optimizer {
     Stmt entry = stmts.get(0);
     entry.in.putAll(globlConstMap);
     Queue<Stmt> workList = new LinkedList<>();
-    // workList.add(entry);
-    workList.addAll(stmts);
+    workList.add(entry);
     while (!workList.isEmpty()) {
       Stmt stmt = workList.poll();
       boolean changed = false;
