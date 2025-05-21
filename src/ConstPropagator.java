@@ -74,14 +74,12 @@ public class ConstPropagator extends Optimizer {
             stmt.succ.add(succ);
             succ.pred.add(stmt);
           } else {
-            LLVMBasicBlockRef elze = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 1));
-            LLVMBasicBlockRef then = LLVMValueAsBasicBlock(LLVMGetOperand(inst, 2));
-            Stmt succ = stmts.get(blockStartLines.get(then));
-            stmt.succ.add(succ);
-            succ.pred.add(stmt);
-            succ = stmts.get(blockStartLines.get(elze));
-            stmt.succ.add(succ);
-            succ.pred.add(stmt);
+            for (int i = 1; i <= 2; i++) {
+              LLVMBasicBlockRef bb = LLVMValueAsBasicBlock(LLVMGetOperand(inst, i));
+              Stmt succ = stmts.get(blockStartLines.get(bb));
+              stmt.succ.add(succ);
+              succ.pred.add(stmt);
+            }
           }
         } else if (opcode == LLVMRet) {
         } else {
@@ -109,7 +107,8 @@ public class ConstPropagator extends Optimizer {
     Stmt entry = stmts.get(0);
     entry.in.putAll(globlConstMap);
     Queue<Stmt> workList = new LinkedList<>();
-    workList.add(entry);
+    // workList.add(entry);
+    workList.addAll(stmts);
     while (!workList.isEmpty()) {
       Stmt stmt = workList.poll();
       boolean changed = false;
