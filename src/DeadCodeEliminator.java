@@ -275,11 +275,7 @@ public class DeadCodeEliminator extends Optimizer {
   }
 
   private static boolean isMergable(Block block) {
-    if (block.pred.size() != 1 || block.pred.contains(block))
-      return false;
-    LLVMValueRef inst = LLVMGetFirstInstruction(block.bb);
-    int opcode = LLVMGetInstructionOpcode(inst);
-    return opcode == LLVMBr || opcode == LLVMRet;
+    return block.pred.size() == 1 && !block.pred.contains(block);
   }
 
   private static boolean isConstant(LLVMValueRef value) {
