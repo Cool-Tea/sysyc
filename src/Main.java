@@ -60,14 +60,14 @@ public class Main {
     // uve.printModule();
     // uve.save(args[1]);
 
-    // Optimizer dce = new DeadCodeEliminator(uve.getModule());
-    // dce.optimize();
+    Optimizer dce = new DeadCodeEliminator(uve.getModule());
+    dce.optimize();
     // System.out.println("=== After dce ===");
     // dce.printModule();
 
     // changed = cp.isModified() || uve.isModified() || dce.isModified();
     // count++;
-    // } while (changed && count < 255);
+    // } while (changed && count < 16);
     generator.save(args[1]);
 
     // SysYAssembler assembler = new SysYAssembler(cp.getModule());
