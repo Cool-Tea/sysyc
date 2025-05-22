@@ -154,8 +154,11 @@ public class DeadCodeEliminator extends Optimizer {
 
     LLVMBuilderRef builder = LLVMCreateBuilder();
     LLVMPositionBuilderAtEnd(builder, lhs.bb);
-    for (LLVMValueRef inst = LLVMGetFirstInstruction(rhs.bb); inst != null; inst = LLVMGetNextInstruction(inst)) {
-      buildInstruction(builder, inst);
+    LLVMValueRef next = null;
+    for (LLVMValueRef inst = LLVMGetFirstInstruction(rhs.bb); inst != null; inst = next) {
+      next = LLVMGetNextInstruction(inst);
+      LLVMInstructionRemoveFromParent(inst);
+      LLVMInsertIntoBuilderWithName(builder, inst, getName(inst));
     }
 
     LLVMRemoveBasicBlockFromParent(rhs.bb);
@@ -173,7 +176,7 @@ public class DeadCodeEliminator extends Optimizer {
    * @throws UnsupportedOperationException if the instruction type is not
    *                                       supported.
    */
-  public LLVMValueRef buildInstruction(
+  private LLVMValueRef buildInstruction(
       LLVMBuilderRef builder,
       LLVMValueRef existingInst) {
     HashMap<LLVMValueRef, LLVMValueRef> operandMapping = new HashMap<>();
@@ -286,4 +289,7 @@ public class DeadCodeEliminator extends Optimizer {
     return LLVMGetBasicBlockName(block).getString();
   }
 
+  private static String getName(LLVMValueRef value) {
+    return LLVMGetValueName(value).getString();
+  }
 }

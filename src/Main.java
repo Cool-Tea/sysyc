@@ -47,7 +47,7 @@ public class Main {
     boolean changed = false;
     int count = 0;
     do {
-      System.out.println(count);
+      // System.out.println(count);
       Optimizer cp = new ConstPropagator(generator.getModule());
       cp.optimize();
       // System.out.println("=== After cp ===");
