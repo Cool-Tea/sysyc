@@ -65,9 +65,6 @@ public class Main {
     // System.out.println("=== After dce ===");
     // dce.printModule();
 
-    Optimizer cp2 = new ConstPropagator(dce.getModule());
-    cp2.optimize();
-
     // changed = cp.isModified() || uve.isModified() || dce.isModified();
     // count++;
     // } while (changed && count < 2);
