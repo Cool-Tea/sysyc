@@ -67,7 +67,7 @@ public class Main {
 
       changed = cp.isModified() || uve.isModified() || dce.isModified();
       count++;
-    } while (changed && count < 8);
+    } while (changed && count < 4);
     generator.save(args[1]);
 
     // SysYAssembler assembler = new SysYAssembler(cp.getModule());
