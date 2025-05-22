@@ -52,13 +52,11 @@ public class Main {
     cp.optimize();
     // System.out.println("=== After cp ===");
     // cp.printModule();
-    // cp.save(args[1]);
 
     // Optimizer uve = new UnusedVariableEliminator(cp.getModule());
     // uve.optimize();
     // System.out.println("=== After uve ===");
     // uve.printModule();
-    // uve.save(args[1]);
 
     // Optimizer dce = new DeadCodeEliminator(uve.getModule());
     // dce.optimize();
@@ -67,7 +65,7 @@ public class Main {
 
     // changed = cp.isModified() || uve.isModified() || dce.isModified();
     // count++;
-    // } while (changed && count < 2);
+    // } while (changed && count < 255);
     generator.save(args[1]);
 
     // SysYAssembler assembler = new SysYAssembler(cp.getModule());
