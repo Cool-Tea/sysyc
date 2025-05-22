@@ -123,20 +123,20 @@ public class ConstPropagator extends Optimizer {
 
   private void replaceAll() {
     for (Stmt stmt : stmts) {
-      if (!hasResult(stmt.inst)) {
-        if (LLVMGetInstructionOpcode(stmt.inst) == LLVMStore) {
-          LLVMValueRef target = LLVMGetOperand(stmt.inst, 1);
-          if (getName(target).isEmpty()) {
-            LLVMInstructionEraseFromParent(stmt.inst);
-            modified = true;
-          }
-        }
-        continue;
+      int opcode = LLVMGetInstructionOpcode(stmt.inst);
+      switch (opcode) {
+        case LLVMAlloca:
+        case LLVMStore:
+        case LLVMRet:
+        case LLVMBr:
+          continue;
+        default:
+          break;
       }
 
       String name = getName(stmt.inst);
       Status status = stmt.out.get(name);
-      if (status != null && status instanceof Status.Const && LLVMGetInstructionOpcode(stmt.inst) != LLVMAlloca) {
+      if (status != null && status instanceof Status.Const) {
         int value = ((Status.Const) status).value;
         LLVMValueRef constant = LLVMConstInt(LLVMTypeOf(stmt.inst), value, 1);
         LLVMReplaceAllUsesWith(stmt.inst, constant);
