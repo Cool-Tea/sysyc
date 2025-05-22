@@ -54,14 +54,14 @@ public class Main {
     // cp.printModule();
     // cp.save(args[1]);
 
-    Optimizer uve = new UnusedVariableEliminator(cp.getModule());
-    uve.optimize();
+    // Optimizer uve = new UnusedVariableEliminator(cp.getModule());
+    // uve.optimize();
     // System.out.println("=== After uve ===");
     // uve.printModule();
     // uve.save(args[1]);
 
-    Optimizer dce = new DeadCodeEliminator(uve.getModule());
-    dce.optimize();
+    // Optimizer dce = new DeadCodeEliminator(uve.getModule());
+    // dce.optimize();
     // System.out.println("=== After dce ===");
     // dce.printModule();
 
