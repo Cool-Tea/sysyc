@@ -136,7 +136,7 @@ public class ConstPropagator extends Optimizer {
 
       String name = getName(stmt.inst);
       Status status = stmt.out.get(name);
-      if (status != null && status instanceof Status.Const && LLVMGetInstructionOpcode(stmt.inst) != LLVMAlloca) {
+      if (status != null && status instanceof Status.Const) {
         int value = ((Status.Const) status).value;
         LLVMValueRef constant = LLVMConstInt(LLVMTypeOf(stmt.inst), value, 1);
         LLVMReplaceAllUsesWith(stmt.inst, constant);
