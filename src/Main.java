@@ -44,30 +44,30 @@ public class Main {
     // System.out.println("=== Raw ===");
     // generator.printModule();
 
-    // boolean changed = false;
-    // int count = 0;
-    // do {
-    // System.out.println(count);
-    Optimizer cp = new ConstPropagator(generator.getModule());
-    cp.optimize();
-    // System.out.println("=== After cp ===");
-    // cp.printModule();
-    // cp.save(args[1]);
+    boolean changed = false;
+    int count = 0;
+    do {
+      // System.out.println(count);
+      Optimizer cp = new ConstPropagator(generator.getModule());
+      cp.optimize();
+      // System.out.println("=== After cp ===");
+      // cp.printModule();
+      // cp.save(args[1]);
 
-    // Optimizer uve = new UnusedVariableEliminator(cp.getModule());
-    // uve.optimize();
-    // System.out.println("=== After uve ===");
-    // uve.printModule();
-    // uve.save(args[1]);
+      Optimizer uve = new UnusedVariableEliminator(cp.getModule());
+      uve.optimize();
+      // System.out.println("=== After uve ===");
+      // uve.printModule();
+      // uve.save(args[1]);
 
-    // Optimizer dce = new DeadCodeEliminator(uve.getModule());
-    // dce.optimize();
-    // System.out.println("=== After dce ===");
-    // dce.printModule();
+      Optimizer dce = new DeadCodeEliminator(uve.getModule());
+      dce.optimize();
+      // System.out.println("=== After dce ===");
+      // dce.printModule();
 
-    // changed = cp.isModified() || uve.isModified() || dce.isModified();
-    // count++;
-    // } while (changed && count < 16);
+      changed = cp.isModified() || uve.isModified() || dce.isModified();
+      count++;
+    } while (changed && count < 4);
     generator.save(args[1]);
 
     // SysYAssembler assembler = new SysYAssembler(cp.getModule());
