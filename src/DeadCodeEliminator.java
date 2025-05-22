@@ -123,6 +123,7 @@ public class DeadCodeEliminator extends Optimizer {
       }
       block.succ.clear();
       LLVMRemoveBasicBlockFromParent(block.bb);
+      modified = true;
       block.bb = null;
     }
   }

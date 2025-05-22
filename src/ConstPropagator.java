@@ -128,6 +128,7 @@ public class ConstPropagator extends Optimizer {
           LLVMValueRef target = LLVMGetOperand(stmt.inst, 1);
           if (getName(target).isEmpty()) {
             LLVMInstructionEraseFromParent(stmt.inst);
+            modified = true;
           }
         }
         continue;
