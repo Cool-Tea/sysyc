@@ -202,30 +202,72 @@ public class ConstPropagator extends Optimizer {
     return changed;
   }
 
-  private static boolean transfer(Stmt stmt) {
-    stmt.out.clear();
-    stmt.out.putAll(stmt.in);
+  private static boolean isSameStatus(Status lhs, Status rhs) {
+    if (lhs == null && rhs == null)
+      return true;
+    else if (lhs == null)
+      return false;
+    else if (rhs == null)
+      return false;
+    else if (lhs instanceof Status.NotAConst && rhs instanceof Status.NotAConst)
+      return true;
+    else if (lhs instanceof Status.Const && rhs instanceof Status.Const
+        && ((Status.Const) lhs).value == ((Status.Const) rhs).value)
+      return true;
+    else
+      return false;
+  }
 
+  private static boolean transferInToOut(Stmt stmt) {
+    boolean changed = false;
+
+    for (var entry : stmt.in.entrySet()) {
+      String name = entry.getKey();
+      Status status = entry.getValue();
+      if (!isSameStatus(stmt.out.get(name), status))
+        changed = true;
+      stmt.out.put(name, status);
+    }
+
+    return changed;
+  }
+
+  private static boolean transfer(Stmt stmt) {
+    boolean changed = transferInToOut(stmt);
     int opcode = LLVMGetInstructionOpcode(stmt.inst);
     switch (opcode) {
+      case LLVMAlloca:
+        return transferAlloca(stmt) || changed;
       case LLVMStore:
-        return transferStore(stmt);
+        return transferStore(stmt) || changed;
       case LLVMLoad:
-        return transferLoad(stmt);
+        return transferLoad(stmt) || changed;
       case LLVMICmp:
-        return transferICmp(stmt);
+        return transferICmp(stmt) || changed;
       case LLVMZExt:
-        return transferZExt(stmt);
+        return transferZExt(stmt) || changed;
       case LLVMAdd:
       case LLVMSub:
       case LLVMMul:
       case LLVMSDiv:
       case LLVMSRem:
       case LLVMXor:
-        return transferBinary(stmt);
+        return transferBinary(stmt) || changed;
       default:
-        return true;
+        return changed;
     }
+  }
+
+  private static boolean transferAlloca(Stmt stmt) {
+    LLVMValueRef target = stmt.inst;
+    String tN = getName(target);
+
+    if (!stmt.in.containsKey(tN)) {
+      stmt.out.put(tN, null);
+      return true;
+    }
+
+    return false;
   }
 
   private static boolean transferStore(Stmt stmt) {

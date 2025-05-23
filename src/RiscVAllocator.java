@@ -246,16 +246,6 @@ public class RiscVAllocator {
     return LLVMConstIntGetSExtValue(value);
   }
 
-  private static String opN(String inst, String dest, String... srcs) {
-    StringBuilder code = new StringBuilder();
-    code.append(String.format("  %s %s", inst, dest));
-    for (String src : srcs) {
-      code.append(String.format(", %s", src));
-    }
-    code.append("\n");
-    return code.toString();
-  }
-
   /**
    * If value is a constant, use t0
    * If value is a global, use t1
