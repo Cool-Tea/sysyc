@@ -179,23 +179,9 @@ public class ConstPropagator extends Optimizer {
     for (var entry : predStatus.entrySet()) {
       String name = entry.getKey();
       Status status = entry.getValue();
-      if (!stmt.in.containsKey(name)) {
+      if (!isSameStatus(stmt.in.get(name), status)) {
         stmt.in.put(name, status);
         changed = true;
-      } else {
-        Status cS = stmt.in.get(name);
-        if (cS instanceof Status.NotAConst)
-          continue;
-        if (status instanceof Status.NotAConst) {
-          stmt.in.put(name, status);
-          changed = true;
-          continue;
-        }
-        int lhs = ((Status.Const) status).value, rhs = ((Status.Const) cS).value;
-        if (lhs != rhs) {
-          predStatus.put(name, status);
-          changed = true;
-        }
       }
     }
 
