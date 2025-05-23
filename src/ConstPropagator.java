@@ -111,6 +111,8 @@ public class ConstPropagator extends Optimizer {
     while (!workList.isEmpty()) {
       Stmt stmt = workList.poll();
       boolean changed = false;
+      if (stmt.in.isEmpty())
+        changed = true;
       if (meet(stmt))
         changed = true;
       if (transfer(stmt))
