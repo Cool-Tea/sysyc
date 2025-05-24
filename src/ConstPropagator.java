@@ -111,8 +111,6 @@ public class ConstPropagator extends Optimizer {
     while (!workList.isEmpty()) {
       Stmt stmt = workList.poll();
       boolean changed = false;
-      if (stmt.in.isEmpty())
-        changed = true;
       if (meet(stmt))
         changed = true;
       if (transfer(stmt))
@@ -262,15 +260,28 @@ public class ConstPropagator extends Optimizer {
     Status vS = null;
 
     if (isConstant(value)) {
-      long v = LLVMConstIntGetSExtValue(value);
+      long v = LLVMConstIntGetZExtValue(value);
       vS = new Status.Const((int) v);
     } else {
       vS = stmt.in.get(getName(value));
     }
 
-    stmt.out.put(tN, vS);
+    if (tS == null) {
+      stmt.out.put(tN, vS);
+      return true;
+    }
 
-    return !isSameStatus(tS, vS);
+    if (tS instanceof Status.NotAConst) {
+      return false;
+    }
+
+    if (vS instanceof Status.NotAConst
+        || ((Status.Const) tS).value != ((Status.Const) vS).value) {
+      stmt.out.put(tN, vS);
+      return true;
+    }
+
+    return false;
   }
 
   private static boolean transferLoad(Stmt stmt) {
@@ -281,9 +292,22 @@ public class ConstPropagator extends Optimizer {
     String vN = getName(value);
     Status vS = stmt.in.get(vN);
 
-    stmt.out.put(tN, vS);
+    if (tS == null) {
+      stmt.out.put(tN, vS);
+      return true;
+    }
 
-    return !isSameStatus(tS, vS);
+    if (tS instanceof Status.NotAConst) {
+      return false;
+    }
+
+    if (vS instanceof Status.NotAConst
+        || ((Status.Const) tS).value != ((Status.Const) vS).value) {
+      stmt.out.put(tN, vS);
+      return true;
+    }
+
+    return false;
   }
 
   private static boolean transferICmp(Stmt stmt) {
@@ -294,6 +318,10 @@ public class ConstPropagator extends Optimizer {
     Status tS = stmt.in.get(getName(target));
     Status lS = null;
     Status rS = null;
+
+    if (tS != null && tS instanceof Status.NotAConst) {
+      return false;
+    }
 
     if (isConstant(lhs)) {
       long v = LLVMConstIntGetZExtValue(lhs);
@@ -310,9 +338,11 @@ public class ConstPropagator extends Optimizer {
     }
 
     if (lS instanceof Status.NotAConst || rS instanceof Status.NotAConst) {
-      Status s = new Status.NotAConst();
-      stmt.out.put(getName(target), s);
-      return !isSameStatus(tS, s);
+      if (tS != null && tS instanceof Status.NotAConst) {
+        return false;
+      }
+      stmt.out.put(getName(target), new Status.NotAConst());
+      return true;
     }
 
     int opcode = LLVMGetICmpPredicate(stmt.inst);
@@ -338,9 +368,12 @@ public class ConstPropagator extends Optimizer {
         break;
     }
 
-    Status s = new Status.Const(value);
-    stmt.out.put(getName(target), s);
-    return !isSameStatus(s, tS);
+    if (tS == null || ((Status.Const) tS).value != value) {
+      stmt.out.put(getName(target), new Status.Const(value));
+      return true;
+    }
+
+    return false;
   }
 
   private static boolean transferZExt(Stmt stmt) {
@@ -351,8 +384,22 @@ public class ConstPropagator extends Optimizer {
     String vN = getName(value);
     Status vS = stmt.in.get(vN);
 
-    stmt.out.put(tN, vS);
-    return !isSameStatus(tS, vS);
+    if (tS == null) {
+      stmt.out.put(tN, vS);
+      return true;
+    }
+
+    if (tS instanceof Status.NotAConst) {
+      return false;
+    }
+
+    if (vS instanceof Status.NotAConst
+        || ((Status.Const) tS).value != ((Status.Const) vS).value) {
+      stmt.out.put(tN, vS);
+      return true;
+    }
+
+    return false;
   }
 
   private static boolean transferBinary(Stmt stmt) {
@@ -363,6 +410,10 @@ public class ConstPropagator extends Optimizer {
     Status tS = stmt.in.get(getName(target));
     Status lS = null;
     Status rS = null;
+
+    if (tS != null && tS instanceof Status.NotAConst) {
+      return false;
+    }
 
     if (isConstant(lhs)) {
       long v = LLVMConstIntGetZExtValue(lhs);
@@ -379,9 +430,11 @@ public class ConstPropagator extends Optimizer {
     }
 
     if (lS instanceof Status.NotAConst || rS instanceof Status.NotAConst) {
-      Status s = new Status.NotAConst();
-      stmt.out.put(getName(target), s);
-      return !isSameStatus(tS, s);
+      if (tS != null && tS instanceof Status.NotAConst) {
+        return false;
+      }
+      stmt.out.put(getName(target), new Status.NotAConst());
+      return true;
     }
 
     int opcode = LLVMGetInstructionOpcode(stmt.inst);
@@ -407,9 +460,12 @@ public class ConstPropagator extends Optimizer {
         break;
     }
 
-    Status s = new Status.Const(value);
-    stmt.out.put(getName(target), s);
-    return !isSameStatus(s, tS);
+    if (tS == null || ((Status.Const) tS).value != value) {
+      stmt.out.put(getName(target), new Status.Const(value));
+      return true;
+    }
+
+    return false;
   }
 
   private static boolean isConstant(LLVMValueRef value) {
