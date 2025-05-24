@@ -296,14 +296,14 @@ public class ConstPropagator extends Optimizer {
     Status rS = null;
 
     if (isConstant(lhs)) {
-      long v = LLVMConstIntGetSExtValue(lhs);
+      long v = LLVMConstIntGetZExtValue(lhs);
       lS = new Status.Const((int) v);
     } else {
       lS = stmt.in.get(getName(lhs));
     }
 
     if (isConstant(rhs)) {
-      long v = LLVMConstIntGetSExtValue(rhs);
+      long v = LLVMConstIntGetZExtValue(rhs);
       rS = new Status.Const((int) v);
     } else {
       rS = stmt.in.get(getName(rhs));
