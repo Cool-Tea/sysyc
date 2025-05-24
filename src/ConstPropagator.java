@@ -140,16 +140,12 @@ public class ConstPropagator extends Optimizer {
       Status status = stmt.out.get(name);
       if (status != null && status instanceof Status.Const) {
         int value = ((Status.Const) status).value;
-        LLVMValueRef constant = LLVMConstInt(LLVMTypeOf(stmt.inst), value, 1);
+        LLVMValueRef constant = LLVMConstInt(LLVMTypeOf(stmt.inst), value, 0);
         LLVMReplaceAllUsesWith(stmt.inst, constant);
         LLVMInstructionEraseFromParent(stmt.inst);
         modified = true;
       }
     }
-  }
-
-  public static boolean hasResult(LLVMValueRef inst) {
-    return !getName(inst).isEmpty();
   }
 
   private static boolean meet(Stmt stmt) {
